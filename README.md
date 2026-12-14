@@ -1,48 +1,128 @@
 # CarePulse Clinic
 
-CarePulse is a Django 5.2 clinic management application. Patients can find doctors, book visits, follow their queue position, and review completed consultations. Doctors manage hours and consultation notes. Front desk staff handle check-in, walk-ins, and fees. Administrators manage staff, specialties, reminders, and moderation.
+CarePulse is a clinic management app built with Django 5.2, SQLite, Django templates, CSS, and JavaScript. Patients book appointments, receptionists manage check-in and fees, doctors complete consultations, and administrators manage staff and patient reminders.
 
-The local demo uses SQLite, Django templates, and bundled CSS and JavaScript. You can try a complete in-clinic visit without any external service accounts. Email previews appear in the terminal.
+**Start here** · [Windows](#windows-setup) · [Ubuntu](#ubuntu-setup) · [Demo accounts](#demo-accounts) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting)
+
+## Before you start
+
+Choose the instructions for your operating system. The local demo works with Python and Git. SQLite comes with Python, and the app includes its frontend assets. You can try in-clinic appointments without configuring Stripe, SMTP, Cloudinary, or Node.js.
+
+The commands below use a virtual environment named `.venv` and call its Python executable directly. After cloning, **stay in the repository root** for all commands in this README.
+
+```text
+Hospital-system-django/
+├── README.md
+├── .env.example           # Configuration template included in Git
+├── .env                   # Your local copy, ignored by Git
+├── .venv/                 # Created during setup
+└── carepulse_django/
+    ├── manage.py
+    ├── requirements.txt
+    ├── carepulse/         # Django settings and routing
+    └── clinic/            # Models, views, templates, static files and tests
+```
+
+> **Choose your starting data.** The default instructions load fictional patients, doctors, and appointments. For an empty clinic, use the alternative administrator command in step 3 instead of `seed_demo`. Keep the demo accounts on a local machine.
 
 ## Windows setup
 
-Install Git for Windows and Python 3.11 or 3.12 with the Python launcher. Open PowerShell in the folder where you want to clone the project.
+### 1. Install prerequisites and clone
 
-~~~powershell
+Install [Git for Windows](https://git-scm.com/download/win) and [Python for Windows](https://www.python.org/downloads/windows/) with the Python launcher. The examples use Python 3.12. Open a new **PowerShell** window in the folder where you want the project.
+
+```powershell
+git --version
+py -3.12 --version
 git clone https://github.com/ahmad-fayyaz626/Hospital-system-django.git
 Set-Location Hospital-system-django
-Copy-Item .env.example .env
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r carepulse_django/requirements.txt
-Set-Location carepulse_django
-..\.venv\Scripts\python.exe manage.py migrate
-..\.venv\Scripts\python.exe manage.py seed_demo
-..\.venv\Scripts\python.exe manage.py runserver
-~~~
+```
 
-If Windows cannot find `py`, use `python -m venv .venv` after checking `python --version`. These commands use the virtual environment directly, so PowerShell script activation is optional.
+If you have Python 3.11, replace `py -3.12` with `py -3.11`. If you downloaded the ZIP, extract it and open PowerShell in the folder containing `.env.example`. Continue with step 2.
+
+### 2. Create the environment and install dependencies
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r carepulse_django\requirements.txt
+.\.venv\Scripts\python.exe carepulse_django\manage.py check
+.\.venv\Scripts\python.exe carepulse_django\manage.py migrate
+```
+
+### 3. Choose one data option
+
+For the local demo, run this command once.
+
+```powershell
+.\.venv\Scripts\python.exe carepulse_django\manage.py seed_demo
+```
+
+For an empty clinic, skip the command above and create your administrator account.
+
+```powershell
+.\.venv\Scripts\python.exe carepulse_django\manage.py createsuperuser
+```
+
+### 4. Start the server
+
+```powershell
+.\.venv\Scripts\python.exe carepulse_django\manage.py runserver
+```
+
+Open [CarePulse](http://127.0.0.1:8000/) and continue to [Demo accounts](#demo-accounts). Keep PowerShell open while using the app. Press **Ctrl+C** to stop it.
 
 ## Ubuntu setup
 
-Use Ubuntu 24.04 with Python 3.12 or a compatible Ubuntu installation with Python 3.11 or 3.12. Run these commands in a terminal.
+### 1. Install prerequisites and clone
 
-~~~bash
+These commands target Ubuntu 24.04 LTS with Python 3.12. Open a terminal in the directory where you want the project.
+
+```bash
 sudo apt update
 sudo apt install -y git python3 python3-venv python3-pip
+python3 --version
 git clone https://github.com/ahmad-fayyaz626/Hospital-system-django.git
 cd Hospital-system-django
-cp .env.example .env
+```
+
+If you downloaded the ZIP, extract it and open a terminal in the folder containing `.env.example`. Continue with step 2.
+
+### 2. Create the environment and install dependencies
+
+```bash
+cp -n .env.example .env
 python3 -m venv .venv
 .venv/bin/python -m pip install -r carepulse_django/requirements.txt
-cd carepulse_django
-../.venv/bin/python manage.py migrate
-../.venv/bin/python manage.py seed_demo
-../.venv/bin/python manage.py runserver
-~~~
+.venv/bin/python carepulse_django/manage.py check
+.venv/bin/python carepulse_django/manage.py migrate
+```
 
-## Try the demo
+### 3. Choose one data option
 
-Open [CarePulse](http://127.0.0.1:8000/) and [sign in](http://127.0.0.1:8000/account/login/). All fictional demo users share the password `CarePulseDemo!2026`. Use separate browser profiles to keep different roles signed in at the same time.
+For the local demo, run this command once.
+
+```bash
+.venv/bin/python carepulse_django/manage.py seed_demo
+```
+
+For an empty clinic, skip the command above and create your administrator account.
+
+```bash
+.venv/bin/python carepulse_django/manage.py createsuperuser
+```
+
+### 4. Start the server
+
+```bash
+.venv/bin/python carepulse_django/manage.py runserver
+```
+
+Open [CarePulse](http://127.0.0.1:8000/). Keep the terminal open while using the app. Press **Ctrl+C** to stop it.
+
+## Demo accounts
+
+Use the [shared sign-in page](http://127.0.0.1:8000/account/login/). Each account opens its own workspace. All accounts created by `seed_demo` use the password **`CarePulseDemo!2026`**.
 
 | Role | Email | Workspace |
 | --- | --- | --- |
@@ -51,64 +131,84 @@ Open [CarePulse](http://127.0.0.1:8000/) and [sign in](http://127.0.0.1:8000/acc
 | Receptionist | `reception@carepulse.example` | [Front desk](http://127.0.0.1:8000/front-desk/) |
 | Administrator | `admin@carepulse.example` | [Clinic operations](http://127.0.0.1:8000/staff/) |
 
-1. Sign in as the patient, choose Dr. Sara Khan, select an upcoming time, and choose **Pay at reception**. Copy the appointment token from the slip.
-2. On the appointment date, sign in at the front desk and enter the token to check in. Times follow `CLINIC_TIMEZONE`, which defaults to Asia/Karachi.
-3. Sign in as the doctor and start the first checked-in visit. The demo already includes two waiting patients, so you can try this immediately even after booking hours.
-4. Complete the consultation and save notes. The corresponding patient can open their slip to see the notes and review the visit.
+Use separate browser profiles for simultaneous sessions. Tabs in the same profile share a login. The demo administrator also has access to [Django administration](http://127.0.0.1:8000/django-admin/).
 
-For a blank database, skip `seed_demo` during first setup and run `manage.py createsuperuser` with the same Python interpreter. The demo administrator has full Django admin access. Keep demo accounts and fictional data on local development systems only.
+If you chose an empty clinic, sign in with the administrator account you created. In **Clinic operations**, add a specialty, create a doctor, and publish booking hours. Patients can then [create an account](http://127.0.0.1:8000/account/signup/) and book a visit.
 
-## Send appointment reminders
+## Try a visit
 
-Sign in as the administrator and open [Email reminders](http://127.0.0.1:8000/staff/reminders/). The list shows upcoming appointments across all dates. Search by patient name, phone, or email, or filter by date. Choose **Send reminder** on one visit or select multiple visits and choose **Send selected reminders**. Each recipient gets a separate email. Check delivery activity for failures and retries.
-
-The default configuration prints previews in the server terminal. To deliver to inboxes, set `DJANGO_EMAIL_MODE=smtp` and provide your SMTP settings in the root `.env`. Restart Django and use a test patient with an address you control. The demo addresses are fictional.
+1. **Book as a patient.** Find Dr. Sara Khan, choose a future appointment, select **Pay at reception**, and copy the token from the appointment slip.
+2. **Check in at reception.** On the appointment date, enter the token at the front desk. Check-in follows the clinic time zone.
+3. **Complete a consultation.** Sign in as the doctor, start the first waiting visit, save notes, and complete it. The demo includes checked-in patients so you can try this step immediately.
+4. **Read the notes.** Sign in as the patient whose visit you completed. For the seeded queue, Noor Hassan uses `patient2@carepulse.example` and Mina Khan uses `patient3@carepulse.example`. Open the completed slip to read the notes or submit a review.
 
 ## Configuration
 
-Keep `.env` beside the root README, one directory above `manage.py`. Copy the example only for a new checkout. Existing environment variables take precedence. Restart Django after edits.
+Django reads `.env` from the repository root. Step 2 creates it from [`.env.example`](.env.example). The example contains development defaults and blank credentials. Existing shell variables take precedence. Restart the server after editing `.env`.
 
-| Setting | Purpose |
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `APP_ENV` | `development` | Enables local development settings |
+| `DJANGO_APP_URL` | `http://127.0.0.1:8000` | Base URL for email links and Stripe redirects |
+| `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma-separated hostnames |
+| `CLINIC_TIMEZONE` | `Asia/Karachi` | Appointment dates, availability, and check-in |
+| `CARE_PULSE_SQLITE_FILE` | Blank | Uses `carepulse_django/db.sqlite3` unless you supply an absolute path |
+
+### Email and reminders
+
+The default `DJANGO_EMAIL_MODE=console` prints previews in the server terminal. For inbox delivery, set `DJANGO_EMAIL_MODE=smtp` and fill in `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` using your provider's settings. Use a test patient with an email address you control. The demo addresses are fictional.
+
+As the administrator, open [Email reminders](http://127.0.0.1:8000/staff/reminders/). Search upcoming visits by patient name, phone, or email, or filter by appointment date. Choose **Send reminder** for one appointment or select several and choose **Send selected reminders**. Each recipient gets a separate email. Check **Email delivery activity** for failures and retries.
+
+### Optional services
+
+| Service | Setup |
 | --- | --- |
-| `DJANGO_APP_URL` | Base URL for email links and Stripe redirects. Match the browser host and port. |
-| `CLINIC_TIMEZONE` | Local dates, appointment availability, and check-in. |
-| `CARE_PULSE_SQLITE_FILE` | Optional absolute database path. The default is `carepulse_django/db.sqlite3`. |
-| `DJANGO_EMAIL_MODE` | Defaults to `console`. For inbox delivery, set `smtp` and fill in the `SMTP_*` settings. |
-| `DJANGO_STRIPE_ENABLED` | Set to `1` with a Stripe test key and matching webhook secret to enable online payments. |
-| `DJANGO_CLOUDINARY_ENABLED` | Set to `1` with the three Cloudinary settings to enable doctor photo uploads. |
-| `JITSI_URL` | Video room host. Video booking also requires online payment and a doctor offering video visits. |
+| Stripe Checkout | Set `DJANGO_STRIPE_ENABLED=1`, add a test `STRIPE_SECRET_KEY`, and set `STRIPE_WEBHOOK_SECRET` to the signing secret from your local listener. |
+| Cloudinary | Set `DJANGO_CLOUDINARY_ENABLED=1` and fill in `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` for doctor portraits. |
+| Video visits | Configure Stripe, then enable **Offer video visits** and set a video fee in the doctor's profile. `JITSI_URL` defaults to `https://meet.jit.si`. |
 
-See the [developer guide](carepulse_django/README.md#integrations) for webhook forwarding, email retries, payment reconciliation, browser tests, and a map of routes and models.
+For local Stripe testing, run the authenticated Stripe CLI in a second terminal and keep it running.
+
+```bash
+stripe listen --forward-to http://127.0.0.1:8000/integrations/stripe/webhook/
+```
+
+See the [developer guide](carepulse_django/README.md#integrations) for webhook events, email retries, payment reconciliation, and the route and model map.
 
 ## Restart, update, and test
 
-Stop the server with **Ctrl+C**. For subsequent runs, open a terminal in the repository root and run the appropriate block. Run the migration command after pulling new migrations. The test suite creates a separate database.
+**Restart** by opening the repository root and repeating step 4 for your operating system. Your SQLite database persists between runs.
 
-**Windows PowerShell**
+**Update** a Git checkout with `git pull --ff-only`, then repeat the dependency installation, `check`, and `migrate` commands from step 2. Keep your existing `.env` and database.
 
-~~~powershell
-Set-Location carepulse_django
-..\.venv\Scripts\python.exe manage.py migrate
-..\.venv\Scripts\python.exe manage.py test
-..\.venv\Scripts\python.exe manage.py runserver
-~~~
+**Run the Django tests** from the repository root. Django creates a separate test database.
 
-**Ubuntu**
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\python.exe carepulse_django\manage.py test clinic
+```
 
-~~~bash
-cd carepulse_django
-../.venv/bin/python manage.py migrate
-../.venv/bin/python manage.py test
-../.venv/bin/python manage.py runserver
-~~~
+```bash
+# Ubuntu
+.venv/bin/python carepulse_django/manage.py test clinic
+```
+
+The [browser and concurrency tests](carepulse_django/README.md#verification) additionally require Node.js, Chrome, and `playwright-core`.
 
 ## Troubleshooting
 
-- **No doctors appear** — Run the `seed_demo` command from your setup section on a fresh development database, or add doctors and booking hours in Clinic operations.
-- **No times appear today** — Check the clinic time zone, published hours, and leave dates. Past and reserved times are excluded.
-- **Port 8000 is busy** — Append `8001` to the runserver command and update `DJANGO_APP_URL` to `http://127.0.0.1:8001`.
-- **Django cannot import a dependency** — Repeat the install command from the repository root using the same virtual environment that runs the server.
+| Symptom | What to check |
+| --- | --- |
+| Windows cannot find `py` | Run `python --version`. If it points to the intended Python installation, replace `py -3.12` with `python`. |
+| Ubuntu cannot create the virtual environment | Install `python3-venv` for the Python interpreter you are using and repeat step 2. |
+| Python cannot find Django or `manage.py` | Confirm that your current folder contains both `.venv` and `carepulse_django`. Use the Python executable shown in your operating system's instructions. |
+| The database reports a missing table | Run the `migrate` command from step 2. |
+| The directory is empty | Load the demo data on a fresh development database or add doctors through Clinic operations. |
+| Today's slots are missing | Check the clinic time zone, published hours, and leave dates. Past and reserved times are excluded. |
+| Port 8000 is in use | Append `8001` to the runserver command. Update `DJANGO_APP_URL` and any webhook forwarding URL to use the same port. |
+| No email arrives | Check the delivery activity and server terminal. Console mode prints local previews. Verify the SMTP settings and recipient address for inbox delivery. |
 
-## Deployment boundary
+## Before deployment
 
-These instructions start Django's development server. Before deployment, use a separate database without demo accounts, set `APP_ENV=production`, supply a unique `DJANGO_SECRET_KEY`, configure `DJANGO_ALLOWED_HOSTS` and an HTTPS `DJANGO_APP_URL`, and replace the sample clinic contact details. Configure a production WSGI server, static file serving, backups, and access controls. Run `manage.py check --deploy` against the deployment settings. Keep credentials, database files, and patient data out of Git.
+The setup above uses Django's development server. Keep demo accounts, credentials, database files, and real patient data out of published examples. Use a separate production database, a unique `DJANGO_SECRET_KEY`, `APP_ENV=production`, the correct `DJANGO_ALLOWED_HOSTS`, and an HTTPS `DJANGO_APP_URL`. Replace the sample clinic contact details. Configure a production WSGI server, static file serving, backups, and access controls. Run Django's `check --deploy` against the deployment settings.
