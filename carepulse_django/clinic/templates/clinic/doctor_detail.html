@@ -1,0 +1,109 @@
+{% extends "clinic/base.html" %}{% load clinic_ui %}
+{% block title %}{{ doctor.user }} | CarePulse Clinic{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'home' %}#doctor-directory">← Doctor directory</a>
+<div class="content-grid doctor-profile-grid">
+    <section class="card doctor-profile-info">
+        <header class="profile-header">
+            {% include "clinic/parts/portrait.html" with avatar_class="doctor-avatar--profile" %}
+            <div>
+                <p class="doctor-specialty">{{ doctor.specialty }}</p>
+                <h1>{{ doctor.user }}</h1>
+                {% if doctor.credentials_verified %}<span class="doctor-verified">{% icon "check" %} Credentials verified</span>{% endif %}
+            </div>
+        </header>
+        <div class="card-body">
+            <dl class="profile-facts">
+                <div><dt>Qualifications</dt><dd>{{ doctor.qualification }}</dd></div>
+                <div><dt>Experience</dt><dd>{{ doctor.experience_years }} year{{ doctor.experience_years|pluralize }}</dd></div>
+            </dl>
+            {% if doctor.biography %}
+            <div class="profile-bio"><h2>About {{ doctor.user }}</h2>{{ doctor.biography|linebreaks }}</div>
+            {% endif %}
+        </div>
+    </section>
+    <section class="card card-body profile-booking-panel" id="doctor-booking">
+        <header class="clinic-section-heading">
+            <span class="clinic-section-icon">{% icon "calendar" %}</span>
+            <div><h2>Book a consultation</h2><p>Choose a date and an appointment start time.</p></div>
+        </header>
+        <dl class="profile-fees">
+            <div><dt>{% icon "stethoscope" %} In-clinic fee</dt><dd>PKR {{ doctor.fee|floatformat:"-2g" }}</dd></div>
+            {% if doctor.accepts_video_bookings and online_checkout_available %}
+            <div><dt>{% icon "video" %} Video fee</dt><dd>PKR {{ doctor.video_fee|floatformat:"-2g" }}</dd></div>
+            {% endif %}
+        </dl>
+        <form method="get" action="#doctor-booking" class="filter-row profile-date-filter">
+            <label>Appointment date <input type="date" name="date" min="{{ today|date:'Y-m-d' }}" value="{{ day|date:'Y-m-d' }}" required></label>
+            <button class="btn btn-outline">Show times</button>
+        </form>
+        {% if times %}
+            <ul class="slot-list profile-slot-list" aria-label="Available appointment times">
+                {% for start in times %}
+                <li>
+                    {% if clinic_role == 'guest' or clinic_role == 'patient' %}
+                    <a href="{% url 'book_appointment' %}?doctor={{ doctor.pk }}&amp;date={{ day|date:'Y-m-d' }}&amp;time={{ start|time:'H:i' }}">{{ start|time:"g:i A" }}</a>
+                    {% else %}<span>{{ start|time:"g:i A" }}</span>{% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="clinic-panel-note">
+                <p>{% if on_leave %}Doctor on leave on {{ day|date:"j F" }}.{% else %}No times on this date.{% endif %}</p>
+                {% if next_day %}<a href="?date={{ next_day|date:'Y-m-d' }}#doctor-booking">See the next opening on {{ next_day|date:"j F" }} {% icon "arrow" %}</a>{% endif %}
+            </div>
+        {% endif %}
+        {% if clinic_role == 'guest' or clinic_role == 'patient' %}
+            {% if doctor.accepts_video_bookings and online_checkout_available %}
+                {% if times or next_day %}
+                <a class="btn btn-primary btn-sm profile-video-action" href="{% url 'book_appointment' %}?doctor={{ doctor.pk }}&amp;date={% if next_day %}{{ next_day|date:'Y-m-d' }}{% else %}{{ day|date:'Y-m-d' }}{% endif %}&amp;type=video">{% icon "video" %} Book a video visit</a>
+                {% endif %}
+            {% endif %}
+        {% endif %}
+    </section>
+</div>
+
+<section class="home-block" id="patient-reviews" aria-labelledby="patient-reviews-title">
+    <header class="clinic-section-heading clinic-section-heading--actions">
+        <span class="clinic-section-icon">{% icon "message" %}</span>
+        <div><h2 id="patient-reviews-title">Patient reviews</h2></div>
+        {% if reviews %}<a class="btn btn-outline btn-sm" href="{% url 'reviews' %}?doctor={{ doctor.pk }}">All reviews {% icon "arrow" %}</a>{% endif %}
+    </header>
+    {% if reviews %}
+    <div class="dashboard-cards profile-review-grid">
+        {% for review in reviews|slice:":6" %}
+        <article class="card profile-review-card">
+            <header><strong aria-label="{{ review.rating }} out of 5"><span aria-hidden="true">★</span> {{ review.rating }}/5</strong><time datetime="{{ review.created_at|date:'c' }}">{{ review.created_at|date:"j M Y" }}</time></header>
+            <h3>{{ review.title }}</h3>
+            {{ review.comment|linebreaks }}
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}<p class="clinic-panel-note">No published reviews yet.</p>{% endif %}
+</section>
+
+<section class="home-block card card-body profile-question-panel" aria-labelledby="profile-questions-title">
+    <header class="clinic-section-heading clinic-section-heading--actions">
+        <span class="clinic-section-icon">{% icon "message" %}</span>
+        <div><h2 id="profile-questions-title">Questions answered by {{ doctor.user }}</h2></div>
+        <a class="btn btn-outline btn-sm" href="{% url 'questions' %}?specialty={{ doctor.specialty_id }}">Browse specialty questions {% icon "arrow" %}</a>
+    </header>
+    {% if answered_questions %}
+    <ul class="clinic-action-list">
+        {% for question in answered_questions %}
+        <li>
+            <a class="clinic-action-row" href="{% url 'question_thread' question.pk %}">
+                <span class="clinic-action-copy">
+                    <strong>{{ question.title }}</strong>
+                    <small>{{ question.reply_count }} answer{{ question.reply_count|pluralize }} from this doctor · <time datetime="{{ question.latest_answer|date:'c' }}">{{ question.latest_answer|date:"j M Y" }}</time></small>
+                </span>
+                <span class="clinic-action-label">Read thread {% icon "arrow" %}</span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="clinic-panel-note">No published answers from this doctor yet.</p>
+    {% endif %}
+</section>
+{% endblock %}

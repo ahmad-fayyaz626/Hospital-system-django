@@ -1,0 +1,3 @@
+<nav class="portal-navigation" aria-label="Workspace">
+    {% for href, label in portal_links %}<a href="{{ href }}" {% if request.path == href %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>

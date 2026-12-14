@@ -1,0 +1,77 @@
+{% extends "clinic/base.html" %}{% load clinic_ui %}
+{% block title %}Doctor workspace | CarePulse Clinic{% endblock %}
+{% block content %}
+{% include "clinic/parts/portal.html" %}
+<header class="dashboard-header"><div><h1>My schedule</h1><p>{{ doctor.user }} · {{ doctor.specialty }}</p></div>
+    <div class="button-row">
+        <a class="btn btn-outline" href="{% url 'profile' %}#consultation-settings">Consultation settings</a>
+        <a class="btn btn-primary" href="{% url 'my_schedule' %}">Edit booking hours</a>
+    </div>
+</header>
+<div data-refresh-region="doctor-queue">
+    <div class="dashboard-cards queue-metrics">
+        <div class="card card-body"><span>Waiting</span><strong>{{ waiting|length }}</strong></div>
+        <div class="card card-body"><span>In consultation</span><strong>{% if current %}1{% else %}0{% endif %}</strong></div>
+        <div class="card card-body"><span>Seen today</span><strong>{{ seen }}</strong></div>
+    </div>
+    <section class="card card-body compact-panel" aria-labelledby="current-consultation-title">
+        <header class="clinic-section-heading">
+            <span class="clinic-section-icon">{% icon "stethoscope" %}</span>
+            <div><h2 id="current-consultation-title">Current consultation</h2></div>
+        </header>
+        {% if current %}
+        <div class="clinic-action-row doctor-current-visit">
+            <div class="clinic-action-copy">
+                <a href="{% url 'appointment_slip' current.pk %}"><strong>{{ current.patient }}</strong></a>
+                <small>{{ current.get_consultation_type_display }} · {{ current.appointment_time|time:"g:i A" }}</small>
+            </div>
+            <a class="btn btn-primary btn-sm" href="{% url 'complete_consultation' current.pk %}">Complete and save notes {% icon "arrow" %}</a>
+        </div>
+        {% else %}<p class="clinic-panel-note">No consultation in progress.</p>{% endif %}
+    </section>
+    <section class="card card-body compact-panel" aria-labelledby="doctor-queue-title">
+        <header class="clinic-section-heading">
+            <span class="clinic-section-icon">{% icon "clock" %}</span>
+            <div><h2 id="doctor-queue-title">Checked-in patients</h2></div>
+        </header>
+        {% if waiting %}
+        <ol class="clinic-action-list">
+            {% for visit in waiting %}
+            <li class="clinic-action-row doctor-queue-entry">
+                <span class="doctor-queue-time">{{ visit.appointment_time|time:"g:i A" }}</span>
+                <div class="clinic-action-copy">
+                    <a href="{% url 'appointment_slip' visit.pk %}"><strong>{{ visit.patient }}</strong></a>
+                    <small>{{ visit.get_consultation_type_display }}</small>
+                </div>
+                {% if forloop.first %}
+                    <span class="status-pill payment-clinic_due">Next in line</span>
+                    {% if can_start %}
+                    <form method="post" action="{% url 'start_consultation' visit.pk %}">{% csrf_token %}<button class="btn btn-primary btn-sm">Start consultation</button></form>
+                    {% endif %}
+                {% else %}
+                    <span class="status-pill">Position {{ forloop.counter }}</span>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ol>
+        {% else %}<p class="clinic-panel-note">No patients are waiting.</p>{% endif %}
+    </section>
+</div>
+<section class="card dashboard-table compact-panel" id="visit-history">
+    <header class="card-header"><h2>Appointment history</h2></header>
+    <form class="filter-row card-body" method="get" action="#visit-history">
+        {% if selected_patient %}<input type="hidden" name="patient" value="{{ selected_patient }}">{% endif %}
+        <label>Patient name <input type="search" name="q" value="{{ q }}" maxlength="100"></label>
+        <label>Visit status <select name="status"><option value="">All statuses</option><option value="today" {% if selected_status == 'today' %}selected{% endif %}>Booked today</option>
+            {% for value, label in statuses %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select></label>
+        <label>Visit type <select name="type"><option value="">All types</option><option value="clinic" {% if selected_kind == 'clinic' %}selected{% endif %}>In clinic</option><option value="video" {% if selected_kind == 'video' %}selected{% endif %}>Video</option></select></label>
+        <button class="btn btn-outline">Filter visits</button>
+        {% if selected_patient or selected_status or selected_kind or q %}<a href="{% url 'doctor_dashboard' %}#visit-history">Clear filters</a>{% endif %}
+    </form>
+    <div data-refresh-region="history">
+    {% include "clinic/parts/staff_visit_table.html" %}
+    {% include "clinic/parts/pagination.html" with anchor="#visit-history" %}
+    </div>
+</section>
+{% endblock %}

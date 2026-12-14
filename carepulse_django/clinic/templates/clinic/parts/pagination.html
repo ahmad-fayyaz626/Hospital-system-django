@@ -1,0 +1,8 @@
+{% load clinic_ui %}
+{% if page.has_other_pages %}
+<nav class="button-row pagination" aria-label="Pagination">
+    {% if page.has_previous %}<a class="btn btn-outline btn-sm" href="{% page_query page.previous_page_number %}{{ anchor }}">Previous</a>{% endif %}
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn btn-outline btn-sm" href="{% page_query page.next_page_number %}{{ anchor }}">Next</a>{% endif %}
+</nav>
+{% endif %}

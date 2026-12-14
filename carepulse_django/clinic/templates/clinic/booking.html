@@ -1,0 +1,17 @@
+{% extends "clinic/base.html" %}{% load clinic_ui %}
+{% block title %}Book appointment | CarePulse Clinic{% endblock %}
+{% block content %}
+<div class="narrow-page booking-page">
+    <a class="back-link" href="{% url 'home' %}#doctor-directory">← Doctor directory</a>
+    <div class="card">
+        <header class="card-header"><h1>{{ title }}</h1></header>
+        <div class="card-body">
+            <div class="booking-summary" data-fee-summary>
+                <div><strong data-doctor-name>{% if doctor %}{{ doctor.user }}{% else %}Choose a doctor{% endif %}</strong><p data-doctor-details>{% if doctor %}{{ doctor.specialty }} · {{ doctor.qualification }}{% endif %}</p></div>
+                <p data-fee>{% if doctor %}{% if initial_video %}Video · PKR {{ doctor.video_fee|floatformat:2 }}{% else %}In clinic · PKR {{ doctor.fee|floatformat:2 }}{% endif %}{% endif %}</p>
+            </div>
+            {% include "clinic/parts/booking_form.html" %}
+        </div>
+    </div>
+</div>
+{% endblock %}

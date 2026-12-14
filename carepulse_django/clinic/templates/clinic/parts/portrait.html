@@ -1,0 +1,8 @@
+{% load clinic_ui %}
+<span class="doctor-avatar{% if avatar_class %} {{ avatar_class }}{% endif %}" aria-hidden="true">
+    {% if doctor.photo_url %}
+        <img loading="lazy" decoding="async" class="doctor-photo" width="240" height="240" alt="" src="{{ doctor.portrait_url }}">
+    {% else %}
+        {% icon doctor.specialty.name %}
+    {% endif %}
+</span>

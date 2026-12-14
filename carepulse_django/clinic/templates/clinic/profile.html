@@ -1,0 +1,18 @@
+{% extends "clinic/base.html" %}
+{% block title %}My profile | CarePulse Clinic{% endblock %}
+{% block content %}
+{% include "clinic/parts/portal.html" %}
+<header class="dashboard-header"><h1>My profile</h1></header>
+<div class="content-grid">
+<section class="card card-body"><h2>Account details</h2>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="account">
+{% include "clinic/parts/form_fields.html" with form=account %}<button class="btn btn-primary">Save profile</button></form></section>
+<section class="card card-body"><h2>Change password</h2>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="password">
+{% include "clinic/parts/form_fields.html" with form=password %}<button class="btn btn-primary">Change password</button></form></section>
+{% if doctor_form %}<section class="card card-body" id="consultation-settings"><h2>Consultation settings</h2>
+<p>Manage your visit fees and choose whether patients can book video consultations.</p>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="doctor">
+{% include "clinic/parts/form_fields.html" with form=doctor_form %}<button class="btn btn-primary">Save doctor profile</button></form></section>{% endif %}
+</div>
+{% endblock %}

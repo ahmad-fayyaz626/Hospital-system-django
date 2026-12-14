@@ -1,0 +1,3 @@
+<p class="visit-wait" data-wait {% if not wait %}hidden{% endif %}>
+    {% if wait %}{{ wait.ahead }} ahead · {{ wait.label }}{% endif %}
+</p>

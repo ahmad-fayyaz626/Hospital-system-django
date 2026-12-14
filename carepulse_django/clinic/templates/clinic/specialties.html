@@ -1,0 +1,16 @@
+{% extends "clinic/base.html" %}
+{% block title %}Specialties | CarePulse Clinic{% endblock %}
+{% block content %}
+{% include "clinic/parts/portal.html" %}
+<header class="dashboard-header"><h1>Specialties</h1></header>
+<div class="content-grid">
+<section class="card card-body"><h2>{% if specialty %}Edit {{ specialty }}{% else %}Add specialty{% endif %}</h2>
+<form method="post">{% csrf_token %}{% include "clinic/parts/form_fields.html" %}<button class="btn btn-primary">Save specialty</button></form></section>
+<section class="card card-body"><h2>Clinic specialties</h2>
+<ul class="plain-list queue-list">{% for item in specialties %}
+<li><a href="{% url 'edit_specialty' item.pk %}">{{ item }}</a><form method="post" action="{% url 'edit_specialty' item.pk %}">{% csrf_token %}
+<button class="btn btn-outline btn-sm clinic-danger" name="action" value="delete" data-confirm="Remove this specialty?">Remove</button></form></li>
+{% empty %}<li>No specialties found.</li>{% endfor %}</ul>
+</section>
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>CarePulse Clinic mark</title>
+  <rect x="1" y="1" width="62" height="62" rx="17" fill="#103f37"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="16.5" fill="none" stroke="#72a892" stroke-opacity=".55"/>
+  <path d="M43 19a17 17 0 1 0 0 26" fill="none" stroke="#f3faf5" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M26 33h6l4-7 4 13 4-6h7" fill="none" stroke="#f5c76b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

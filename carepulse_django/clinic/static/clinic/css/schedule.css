@@ -1,0 +1,383 @@
+.schedule-workspace {
+  color: var(--care-ink);
+}
+
+.schedule-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  margin-bottom: 19px;
+  padding: clamp(19px, 3vw, 34px);
+  border-radius: 17px;
+  background: linear-gradient(120deg, #103d33, #20584a);
+  color: #fff;
+}
+.schedule-heading h1 {
+  margin-bottom: 4px;
+  font-size: clamp(1.7rem, 3.6vw, 2.65rem);
+  line-height: 1.1;
+  letter-spacing: -0.046em;
+}
+.schedule-heading p {
+  color: #d6e9df;
+}
+.schedule-leave-link {
+  border: 1px solid #9ac6b3;
+  background: #f0f7f3;
+  color: #184d3e;
+}
+.schedule-leave-link:hover {
+  background: #dcefe4;
+}
+.schedule-leave-link .clinic-icon {
+  width: 17px;
+  height: 17px;
+}
+
+.schedule-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+.schedule-sidebar {
+  display: grid;
+  gap: 18px;
+}
+.schedule-panel {
+  padding: clamp(16px, 2vw, 24px);
+}
+.schedule-panel h2 {
+  font-size: clamp(1.18rem, 2vw, 1.45rem);
+  line-height: 1.25;
+}
+.schedule-panel-heading {
+  margin-bottom: 16px;
+}
+.schedule-panel-heading p,
+.schedule-leave-list p {
+  margin-top: 4px;
+  color: #4b655b;
+  font-size: 0.87rem;
+}
+.schedule-panel :where(input[type="time"], input[type="date"], select) {
+  min-width: 0;
+  min-height: 43px;
+  padding: 8px 10px;
+  border: 1px solid #9fb7ac;
+  border-radius: 8px;
+  background: #fff;
+  color: #183f33;
+  font: inherit;
+}
+
+.schedule-bulk {
+  padding: clamp(13px, 2vw, 18px);
+  margin-bottom: 16px;
+  border: 1px solid #d2e5db;
+  border-radius: 12px;
+  background: #edf6f1;
+}
+.schedule-day-picker,
+.schedule-date-modes {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.schedule-day-picker legend,
+.schedule-date-modes legend {
+  margin-bottom: 6px;
+  color: #31584a;
+  font-size: 0.83rem;
+  font-weight: 750;
+}
+.schedule-day-presets,
+.schedule-day-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.schedule-day-presets {
+  margin-bottom: 8px;
+}
+.schedule-day-presets button,
+.schedule-day-options label > span {
+  padding: 5px 10px;
+  border: 1px solid #bed6c9;
+  border-radius: 7px;
+  background: #fff;
+  color: #225543;
+  font: inherit;
+  font-size: 0.79rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+.schedule-day-presets button[aria-pressed="true"] {
+  border-color: #488b71;
+  background: #d9eee2;
+}
+.schedule-day-options label {
+  position: relative;
+}
+.schedule-day-options input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.schedule-day-options label > span {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 38px;
+}
+.schedule-day-options input:checked + span {
+  border-color: #13634c;
+  background: #13634c;
+  color: #fff;
+}
+.schedule-day-options input:focus-visible + span {
+  outline: 3px solid #a05d13;
+  outline-offset: 2px;
+}
+.schedule-range {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-block: 13px;
+}
+.schedule-range label,
+.schedule-date-picker label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.84rem;
+  font-weight: 750;
+}
+.schedule-range :is(input, select),
+.schedule-date-picker input {
+  width: 100%;
+}
+.schedule-bulk-actions,
+.schedule-save-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.schedule-bulk-actions p,
+.schedule-save-row p,
+.schedule-date-note {
+  color: #476457;
+  font-size: 0.8rem;
+}
+.schedule-bulk-actions .is-error {
+  color: #922e26;
+  font-weight: 700;
+}
+
+.schedule-week {
+  border: 1px solid #deebe3;
+  border-radius: 11px;
+}
+.schedule-week-day + .schedule-week-day {
+  border-top: 1px solid #e4eee7;
+}
+.schedule-week-day summary {
+  display: grid;
+  grid-template-columns: minmax(80px, 0.55fr) minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 9px 12px;
+  list-style: none;
+  cursor: pointer;
+}
+.schedule-week-day summary::-webkit-details-marker {
+  display: none;
+}
+.schedule-week-day summary:hover,
+.schedule-week-day[open] summary {
+  background: #f3f8f5;
+}
+.schedule-week-day summary .clinic-icon {
+  width: 16px;
+  height: 16px;
+}
+.schedule-week-day[open] summary .clinic-icon {
+  transform: rotate(180deg);
+}
+.schedule-day-summary {
+  color: #22644d;
+  font-size: 0.82rem;
+  text-align: end;
+}
+.schedule-day-summary.is-closed {
+  color: #65756c;
+}
+.schedule-week-day-body {
+  padding: 10px 12px 13px;
+}
+.schedule-time-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-height: 13rem;
+  overflow-y: auto;
+  margin: 0 0 8px;
+  padding: 3px;
+  list-style: none;
+}
+.schedule-time-chips:empty {
+  display: none;
+}
+.schedule-time-chips button {
+  padding: 4px 8px;
+  border: 1px solid #c3dbce;
+  border-radius: 6px;
+  background: #ecf6f0;
+  color: #164e39;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.schedule-time-chips button:hover {
+  background: #deeee4;
+}
+.schedule-add-time {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.schedule-add-time input {
+  width: 8.4rem;
+}
+.schedule-add-time .clinic-icon {
+  width: 16px;
+  height: 16px;
+}
+.schedule-clear-times {
+  padding: 6px;
+  border: 0;
+  background: none;
+  color: #795336;
+  font: inherit;
+  font-size: 0.78rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.schedule-save-row {
+  margin-block: 14px;
+}
+
+.schedule-date-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+.schedule-date-state {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  margin-block: 14px;
+  border: 1px solid #d6e6dc;
+  border-radius: 9px;
+  background: #f0f7f3;
+}
+.schedule-date-state--leave {
+  border-color: #e6cba6;
+  background: #fbefda;
+  color: #664419;
+}
+.schedule-date-state :is(time, strong, small) {
+  display: block;
+}
+.schedule-date-state time,
+.schedule-date-state small {
+  font-size: 0.8rem;
+}
+.schedule-date-modes {
+  display: grid;
+  gap: 7px;
+}
+.schedule-mode {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border: 1px solid #dce8e1;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.schedule-mode :is(strong, small) {
+  display: block;
+}
+.schedule-mode strong {
+  font-size: 0.84rem;
+}
+.schedule-mode small {
+  color: #526c61;
+  font-size: 0.77rem;
+}
+.schedule-mode:has(:checked) {
+  border-color: #7cae98;
+  background: #e9f5ed;
+}
+.schedule-mode--leave:has(:checked) {
+  border-color: #c39354;
+  background: #fff0d9;
+}
+.schedule-custom-times,
+.schedule-date-note {
+  margin-top: 12px;
+}
+.schedule-date-note {
+  margin-bottom: 10px;
+}
+.schedule-leave-list ul {
+  padding: 0;
+  margin: 8px 0 0;
+  list-style: none;
+}
+.schedule-leave-list li + li {
+  border-top: 1px solid #e4eee7;
+}
+.schedule-leave-list a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 15px;
+  align-items: center;
+  gap: 8px;
+  padding-block: 8px;
+  color: #285642;
+  font-size: 0.84rem;
+}
+.schedule-leave-list a span {
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: #fff0d9;
+  color: #6d4b21;
+}
+.schedule-leave-list .clinic-icon {
+  width: 15px;
+  height: 15px;
+}
+
+@media (max-width: 820px) {
+  .schedule-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 430px) {
+  .schedule-range {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .schedule-range label:last-child {
+    grid-column: 1 / -1;
+  }
+}

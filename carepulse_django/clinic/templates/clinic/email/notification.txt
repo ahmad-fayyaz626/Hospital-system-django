@@ -1,0 +1,20 @@
+{% autoescape off %}CarePulse Clinic
+{{ subject }}
+
+{% if name %}Hello {{ name }},
+
+{% endif %}{{ summary }}
+{% if visit %}
+Doctor: {{ visit.doctor.user.full_name }}
+Specialty: {{ visit.doctor.specialty }}
+Visit type: {{ visit.get_consultation_type_display }}
+Scheduled date and time: {{ visit.appointment_date|date:"l, j F Y" }} at {{ visit.appointment_time|time:"g:i A" }} ({{ time_zone }})
+{% if show_token %}Payment: {{ visit.get_payment_state_display }}
+Appointment token: {{ visit.token }}
+{% endif %}{% endif %}
+{{ guidance }}
+
+{{ button }}: {{ url }}
+
+This is an automated message from CarePulse Clinic.
+{% endautoescape %}

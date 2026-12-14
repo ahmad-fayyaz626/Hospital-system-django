@@ -1,0 +1,46 @@
+{% extends "clinic/base.html" %}
+{% block title %}Clinic operations | CarePulse Clinic{% endblock %}
+{% block content %}
+{% include "clinic/parts/portal.html" %}
+<header class="dashboard-header">
+    <div><h1>Clinic operations</h1><p>Manage doctors, specialties, and appointment records.</p></div>
+    <div class="button-row"><a class="btn btn-outline" href="{% url 'add_receptionist' %}">Add receptionist</a><a class="btn btn-primary" href="{% url 'add_doctor' %}">Add doctor</a></div>
+</header>
+<div class="dashboard-cards queue-metrics" data-refresh-region="counts">
+    <div class="card card-body"><span>Waiting</span><strong>{{ waiting }}</strong></div>
+    <div class="card card-body"><span>In consultation</span><strong>{{ active }}</strong></div>
+    <div class="card card-body"><span>Seen today</span><strong>{{ seen }}</strong></div>
+</div>
+<section class="card dashboard-table compact-panel">
+    <header class="card-header"><h2>Doctors</h2><a href="{% url 'specialties' %}">Manage specialties</a></header>
+    <table class="table clinic-history-table">
+    <thead><tr><th scope="col">Doctor</th><th scope="col">Fees</th><th scope="col">Actions</th></tr></thead>
+    <tbody>{% for doctor in doctors %}
+        <tr><td data-label="Doctor"><strong>{{ doctor.user }}</strong><br>{{ doctor.specialty }}</td>
+        <td data-label="Fees">In clinic · PKR {{ doctor.fee|floatformat:2 }}{% if doctor.accepts_video_bookings %}<br>Video · PKR {{ doctor.video_fee|floatformat:2 }}{% endif %}</td>
+        <td data-label="Actions"><div class="button-row">
+            <a class="btn btn-outline btn-sm" href="{% url 'edit_doctor' doctor.pk %}">Edit profile</a>
+            <a class="btn btn-outline btn-sm" href="{% url 'doctor_schedule' doctor.pk %}">Booking hours</a>
+            <a class="btn btn-outline btn-sm" href="{% url 'doctor_timing' doctor.pk %}">Queue timing</a>
+            <a class="btn btn-outline btn-sm" href="?doctor={{ doctor.pk }}#visit-history">Visit history</a>
+            <form method="post" action="{% url 'delete_doctor' doctor.pk %}">{% csrf_token %}<button class="btn btn-outline btn-sm clinic-danger" data-confirm="Delete this doctor account? Doctors with appointment records cannot be deleted.">Delete</button></form>
+        </div></td></tr>
+    {% empty %}<tr><td colspan="3">No doctors yet.</td></tr>{% endfor %}</tbody>
+    </table>
+</section>
+<section class="card dashboard-table compact-panel" id="visit-history">
+    <header class="card-header"><h2>Visit history</h2></header>
+    <form method="get" action="#visit-history" class="filter-row card-body">
+        {% if selected_patient %}<input type="hidden" name="patient" value="{{ selected_patient }}">{% endif %}
+        <label>Patient name <input type="search" name="q" value="{{ q }}" maxlength="100"></label>
+        <label>Doctor <select name="doctor"><option value="">All doctors</option>{% for doctor in doctors %}<option value="{{ doctor.pk }}" {% if selected_doctor == doctor.pk|stringformat:"s" %}selected{% endif %}>{{ doctor.user }}</option>{% endfor %}</select></label>
+        <label>Visit type <select name="type"><option value="">All types</option><option value="clinic" {% if kind == 'clinic' %}selected{% endif %}>In clinic</option><option value="video" {% if kind == 'video' %}selected{% endif %}>Video</option></select></label>
+        <button class="btn btn-outline">Filter visits</button>
+        {% if q or kind or selected_patient or selected_doctor %}<a href="{% url 'operations' %}#visit-history">Clear filters</a>{% endif %}
+    </form>
+    <div data-refresh-region="history">
+    {% include "clinic/parts/staff_visit_table.html" with visits=page.object_list %}
+    {% include "clinic/parts/pagination.html" with anchor="#visit-history" %}
+    </div>
+</section>
+{% endblock %}

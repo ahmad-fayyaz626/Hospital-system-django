@@ -1,0 +1,16 @@
+<form method="post" data-booking-form data-slots-url="{% url 'slots' %}" id="appointment-booking-form">
+    {% csrf_token %}{% if desk %}<input type="hidden" name="action" value="book">{% endif %}
+    <div class="booking-fields">{% include "clinic/parts/form_fields.html" %}</div>
+    {% if not desk %}
+    <p class="form-footer" data-video-feedback aria-live="polite">
+        {% if not online %}Online checkout is unavailable. In-clinic visits can be paid at reception.
+        {% elif doctor and not doctor.accepts_video_bookings %}This doctor offers in-clinic visits only.
+        {% elif doctor %}Video visits must be paid online.{% endif %}
+    </p>
+    {% endif %}
+    <p class="slot-feedback" aria-live="polite" data-slot-feedback>{% if on_leave %}Doctor on leave for this date. Choose another date.{% endif %}</p>
+    <div class="button-row">
+        <button type="submit" name="load_times" value="1" formnovalidate class="btn btn-outline" data-load-times>Load available times</button>
+        <button class="btn btn-primary" type="submit" data-book-submit>{% if mode == "walk_in" %}Book and check in{% else %}Confirm appointment{% endif %}</button>
+    </div>
+</form>

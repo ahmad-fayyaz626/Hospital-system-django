@@ -1,0 +1,36 @@
+{% extends "clinic/base.html" %}
+{% block title %}Patient reviews | CarePulse Clinic{% endblock %}
+{% block content %}
+{% if user.is_authenticated %}{% include "clinic/parts/portal.html" %}{% endif %}
+<header class="dashboard-header"><h1>{% if clinic_role == 'admin' %}Review moderation{% elif clinic_role == 'doctor' %}My reviews{% else %}Patient reviews{% endif %}</h1></header>
+<form method="get" class="card card-body filter-row">
+    {% if clinic_role != 'doctor' %}<label>Doctor <select name="doctor"><option value="">All doctors</option>{% for doctor in doctors %}<option value="{{ doctor.pk }}" {% if selected_doctor == doctor.pk|stringformat:"s" %}selected{% endif %}>{{ doctor.user }}</option>{% endfor %}</select></label>{% endif %}
+    <label>Rating <input type="number" name="rating" min="1" max="5" value="{{ selected_rating }}"></label>
+    <button class="btn btn-outline">Filter reviews</button>
+</form>
+<div class="dashboard-cards compact-panel">
+    {% for review in page %}
+    <article class="card review-card">
+        <header class="review-card-header">
+            <div>
+                <a href="{% url 'doctor_detail' review.doctor_id %}">{{ review.doctor.user }}</a>
+                {% if clinic_role == 'admin' %}<small>{{ review.patient }}</small>{% endif %}
+            </div>
+            <div class="review-card-badges">
+                <span class="review-rating">{{ review.rating }}/5</span>
+                {% if clinic_role == 'admin' %}<span class="review-state" data-status="{{ review.status }}">{{ review.get_status_display }}</span>{% endif %}
+            </div>
+        </header>
+        <div class="review-card-body"><h2>{{ review.title }}</h2><p>{{ review.comment }}</p></div>
+        {% if clinic_role == 'admin' %}
+        <form class="review-card-actions" method="post" action="{% url 'moderate_review' review.pk %}">{% csrf_token %}
+            <button class="btn btn-primary btn-sm" name="action" value="approved">Publish</button>
+            <button class="btn btn-outline btn-sm review-hide" name="action" value="hidden">Hide</button>
+            <button class="btn btn-outline btn-sm review-delete" name="action" value="delete" data-confirm="Delete this review?">Delete</button>
+        </form>
+        {% endif %}
+    </article>
+    {% empty %}<div class="card card-body"><p>No reviews match this view.</p></div>{% endfor %}
+</div>
+{% include "clinic/parts/pagination.html" %}
+{% endblock %}

@@ -1,0 +1,86 @@
+{% load clinic_ui %}
+<article class="directory-doctor" aria-labelledby="doctor-name-{{ doctor.pk }}">
+    <header class="directory-doctor-header">
+        <div class="directory-doctor-identity">
+            {% include "clinic/parts/portrait.html" with avatar_class="doctor-avatar--card" %}
+            <div>
+                <p class="doctor-specialty">{{ doctor.specialty }}</p>
+                <h3 id="doctor-name-{{ doctor.pk }}"><a href="{% url 'doctor_detail' doctor.pk %}?date={{ day|date:'Y-m-d' }}">{{ doctor.user }}</a></h3>
+                {% if doctor.credentials_verified or doctor.review_count %}
+                <div class="directory-doctor-indicators">
+                    {% if doctor.credentials_verified %}
+                        <span class="doctor-verified">{% icon "check" %} Credentials verified</span>
+                    {% endif %}
+                    {% if doctor.review_count %}
+                        <a class="directory-doctor-rating" href="{% url 'doctor_detail' doctor.pk %}#patient-reviews" aria-label="{{ doctor.stars|floatformat:1 }} out of 5 from {{ doctor.review_count }} review{{ doctor.review_count|pluralize }}">
+                            <span aria-hidden="true">★</span> {{ doctor.stars|floatformat:1 }} ({{ doctor.review_count }})
+                        </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        <p class="directory-doctor-qualifications">{{ doctor.qualification }} <span aria-hidden="true">·</span> {{ doctor.experience_years }} year{{ doctor.experience_years|pluralize }} of experience</p>
+    </header>
+
+    <div class="directory-doctor-details">
+        <dl class="directory-doctor-fees">
+            <div>
+                <dt>{% icon "stethoscope" %} In-clinic fee</dt>
+                <dd>PKR {{ doctor.fee|floatformat:"-2g" }}</dd>
+            </div>
+            {% if doctor.accepts_video_bookings and online_checkout_available %}
+            <div>
+                <dt>{% icon "video" %} Video fee</dt>
+                <dd>PKR {{ doctor.video_fee|floatformat:"-2g" }}</dd>
+            </div>
+            {% endif %}
+        </dl>
+
+        {% url 'book_appointment' as booking_url %}
+        {% with selected_day=day|date:'Y-m-d' %}
+        <div class="directory-doctor-availability {% if doctor.open_times or doctor.next_day %}has-openings{% endif %}">
+            <div class="directory-doctor-availability-label">
+                {% icon "calendar" %}
+                <div>
+                    {% if doctor.open_times %}
+                        <strong>{{ day|date:"D, j M" }}</strong>
+                        <p>{{ doctor.open_times|length }} open time{{ doctor.open_times|length|pluralize }}</p>
+                    {% elif doctor.next_day %}
+                        <strong>Next opening · {{ doctor.next_day|date:"D, j M" }}</strong>
+                        <p>{% if doctor.on_leave %}Doctor on leave{% else %}No times{% endif %} on {{ day|date:"j M" }}</p>
+                    {% else %}
+                        <strong>{% if doctor.on_leave %}Doctor on leave{% else %}No openings listed{% endif %}</strong>
+                        <p>Selected date · {{ day|date:"D, j M" }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% if doctor.open_times %}
+            <ul class="directory-doctor-times" aria-label="Available start times">
+                {% for start in doctor.open_times|slice:":3" %}
+                <li>
+                    {% if clinic_role == 'patient' or clinic_role == 'guest' %}
+                    <a href="{{ booking_url }}?doctor={{ doctor.pk }}&amp;date={{ selected_day }}&amp;time={{ start|time:'H:i' }}{% if filters.video and online_checkout_available %}&amp;type=video{% endif %}">{{ start|time:"g:i A" }}</a>
+                    {% else %}
+                    <span>{{ start|time:"g:i A" }}</span>
+                    {% endif %}
+                </li>
+                {% endfor %}
+                {% if doctor.open_times|length > 3 %}
+                <li><a href="{% url 'doctor_detail' doctor.pk %}?date={{ selected_day }}#doctor-booking">+{{ doctor.open_times|length|add:"-3" }} more</a></li>
+                {% endif %}
+            </ul>
+            {% endif %}
+        </div>
+
+        <footer class="directory-doctor-actions">
+            {% if clinic_role == 'patient' or clinic_role == 'guest' %}
+                {% if doctor.open_times or doctor.next_day %}
+                    <a class="btn btn-primary" href="{{ booking_url }}?doctor={{ doctor.pk }}&amp;date={% if doctor.next_day %}{{ doctor.next_day|date:'Y-m-d' }}{% else %}{{ selected_day }}{% endif %}{% if filters.video and online_checkout_available %}&amp;type=video{% endif %}">{% if doctor.next_day %}Book next slot{% elif filters.video and online_checkout_available %}Book video visit{% else %}Book visit{% endif %} {% icon "arrow" %}</a>
+                {% endif %}
+            {% endif %}
+            <a class="btn btn-outline" href="{% url 'doctor_detail' doctor.pk %}?date={{ selected_day }}">View profile</a>
+        </footer>
+        {% endwith %}
+    </div>
+</article>

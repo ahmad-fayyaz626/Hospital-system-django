@@ -1,0 +1,6 @@
+Django>=5.2.19,<5.3
+python-dotenv>=1.1,<2
+stripe>=17.1,<18
+cloudinary>=1.44,<3
+Pillow>=11,<14
+tzdata

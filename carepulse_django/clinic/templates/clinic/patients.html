@@ -1,0 +1,18 @@
+{% extends "clinic/base.html" %}
+{% block title %}Patients | CarePulse Clinic{% endblock %}
+{% block content %}
+{% include "clinic/parts/portal.html" %}
+<header class="dashboard-header"><h1>{% if clinic_role == 'doctor' %}My patients{% else %}Patients{% endif %}</h1></header>
+<section class="card dashboard-table">
+<form method="get" class="filter-row card-body"><label>Search patients <input type="search" name="q" value="{{ q }}" maxlength="100"></label><button class="btn btn-outline">Search</button></form>
+<table class="table clinic-history-table"><thead><tr><th scope="col">Patient</th><th scope="col">Contact</th><th scope="col">Actions</th></tr></thead>
+<tbody>{% for patient in page %}
+<tr><td data-label="Patient">{{ patient }}</td><td data-label="Contact">{{ patient.phone|default:"—" }}<br>{{ patient.email|default:"Phone-only record" }}</td>
+<td data-label="Actions"><div class="button-row">
+<a class="btn btn-outline btn-sm" href="{% url workspace_name %}?patient={{ patient.pk }}#visit-history">Visit history ({{ patient.visit_count }})</a>
+<form method="post" action="{% url 'remove_patient' patient.pk %}">{% csrf_token %}
+<button class="btn btn-outline btn-sm clinic-danger" data-confirm="{% if clinic_role == 'admin' %}Delete this patient account? Patients with appointment records cannot be deleted.{% else %}Remove this patient from your caseload?{% endif %}">{% if clinic_role == "admin" %}Delete account{% else %}Remove from caseload{% endif %}</button></form></div></td></tr>
+{% empty %}<tr><td colspan="3">No matching patients.</td></tr>{% endfor %}</tbody></table>
+{% include "clinic/parts/pagination.html" %}
+</section>
+{% endblock %}

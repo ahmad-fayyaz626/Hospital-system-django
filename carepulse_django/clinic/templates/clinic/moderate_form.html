@@ -1,0 +1,18 @@
+{% extends "clinic/base.html" %}
+{% block title %}{{ title }} | CarePulse Clinic{% endblock %}
+{% block content %}
+<div class="narrow-page"><a class="back-link" href="{{ back }}">← Question thread</a>
+<section class="card card-body"><h1>{{ title }}</h1>
+<form method="post">{% csrf_token %}
+    {% if form %}{% include "clinic/parts/form_fields.html" %}{% endif %}
+    <div class="button-row">
+        {% if form %}<button class="btn btn-primary" name="action" value="edit">Save edits</button>{% endif %}
+        {% if moderate %}
+        <button class="btn btn-outline" name="action" value="approved">Publish</button>
+        <button class="btn btn-outline" name="action" value="rejected">Reject</button>
+        {% endif %}
+        {% if moderate and form or deletable %}<button class="btn btn-outline clinic-danger" name="action" value="delete" data-confirm="Permanently delete this item?">Delete</button>{% endif %}
+    </div>
+</form>
+</section></div>
+{% endblock %}

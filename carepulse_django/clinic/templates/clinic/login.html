@@ -1,0 +1,16 @@
+{% extends "clinic/base.html" %}
+{% block title %}Sign in | CarePulse Clinic{% endblock %}
+{% block content %}
+<div class="narrow-page">
+    <section class="card">
+        <header class="card-header"><h1>Sign in to CarePulse</h1></header>
+        <div class="card-body">
+            <form method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+                {% include "clinic/parts/form_fields.html" %}
+                <button class="btn btn-primary" type="submit">Sign in</button>
+            </form>
+            <p class="form-footer">New patient? <a href="{% url 'signup' %}">Create an account</a></p>
+        </div>
+    </section>
+</div>
+{% endblock %}

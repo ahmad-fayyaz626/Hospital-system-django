@@ -1,0 +1,206 @@
+.payment-page {
+  max-width: 980px;
+  margin-inline: auto;
+}
+.payment-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.payment-status-card,
+.payment-summary-card {
+  min-width: 0;
+  padding: clamp(18px, 3.2vw, 35px);
+  border: 1px solid #d4e4da;
+  border-radius: 17px;
+  box-shadow: 0 8px 25px #1645360d;
+}
+.payment-status-card {
+  --status-color: #205743;
+  --status-surface: #dcefe4;
+  position: relative;
+  background: linear-gradient(155deg, #f2f8f4, #fff 54%);
+}
+.payment-state-paid,
+.payment-state-refunded {
+  background: linear-gradient(155deg, #e2f3e9, #fff 64%);
+}
+.payment-state-declined {
+  --status-color: #8a392e;
+  --status-surface: #f7e4e0;
+  background: linear-gradient(155deg, #fbefed, #fff 64%);
+}
+.payment-state-unavailable,
+.payment-state-expired {
+  --status-color: #74501d;
+  --status-surface: #f7ead1;
+  background: linear-gradient(155deg, #faf3e7, #fff 64%);
+}
+.payment-status-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 17px;
+}
+.payment-symbol {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  flex: none;
+  border-radius: 15px;
+  background: var(--status-surface);
+  color: var(--status-color);
+}
+.payment-symbol .clinic-icon {
+  width: 26px;
+  height: 26px;
+}
+.payment-test-label {
+  padding: 4px 9px;
+  border: 1px solid #d5e1db;
+  border-radius: 50px;
+  background: #fff;
+  color: #3d5e50;
+  font-size: 0.73rem;
+  font-weight: 750;
+}
+.payment-status-card h1 {
+  margin-bottom: 7px;
+  color: var(--care-ink);
+  font-size: clamp(1.55rem, 3.1vw, 2.55rem);
+  line-height: 1.13;
+  letter-spacing: -0.043em;
+}
+.payment-status-card p {
+  max-width: 47ch;
+  color: #3f5c50;
+}
+.payment-email-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 11px 13px;
+  border: 1px solid #d5e6db;
+  border-radius: 9px;
+  background: #edf6f0;
+  color: #225844;
+}
+.payment-email-notice .clinic-icon {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+.payment-email-notice strong,
+.payment-email-notice p {
+  font-size: 0.88rem;
+}
+.payment-email-notice p {
+  margin-top: 2px;
+}
+.payment-status-card .payment-inline-notice {
+  margin-top: 12px;
+  padding: 8px 11px;
+  border-inline-start: 3px solid #ab7850;
+  border-radius: 4px;
+  background: #fff3dd;
+  color: #724529;
+}
+.payment-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.payment-main-action {
+  margin-top: 18px;
+}
+.payment-actions .btn,
+.payment-main-action {
+  min-height: 44px;
+}
+.payment-actions .btn .clinic-icon,
+.payment-main-action .clinic-icon {
+  width: 16px;
+  height: 16px;
+}
+.payment-release {
+  color: #824233;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.payment-release:hover {
+  background: #f8eeeb;
+}
+.payment-progress {
+  width: min(100%, 270px);
+  height: 5px;
+  margin-top: 15px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #d9e9df;
+}
+.payment-progress::before {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: #378266;
+  content: "";
+  animation: payment-verify 1.35s ease-in-out infinite alternate;
+}
+@keyframes payment-verify {
+  to { transform: translateX(138%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .payment-progress::before { animation: none; }
+}
+.payment-summary-card {
+  background: #113c33;
+  color: #fff;
+  border-color: #113c33;
+}
+.payment-summary-card h2 {
+  margin-bottom: 14px;
+  font-size: 1.17rem;
+  line-height: 1.25;
+}
+.payment-summary-card dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.payment-summary-card dt,
+.payment-reference > span {
+  color: #c4ded1;
+  font-size: 0.77rem;
+}
+.payment-summary-card dd {
+  margin: 1px 0 0;
+  font-weight: 750;
+}
+.payment-total {
+  padding-top: 9px;
+  border-top: 1px solid #3d6258;
+}
+.payment-total dd {
+  font-size: 1.35rem;
+}
+.payment-reference {
+  display: grid;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #3d6258;
+}
+.payment-reference code {
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .payment-layout { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,0 +1,16 @@
+{% load clinic_ui %}
+<div class="schedule-time-editor" data-time-editor data-time-label="{{ field.label }}">
+    <div class="form-group" data-time-fallback>
+        {{ field.label_tag }}{{ field }}
+        <p class="form-text">Enter start times such as 09:00, 14:30.</p>
+    </div>
+    <div data-time-controls hidden>
+        <ul class="schedule-time-chips" data-time-chips aria-label="{{ field.label }} appointment starts"></ul>
+        <div class="schedule-add-time">
+            <input type="time" aria-label="New start time for {{ field.label }}" data-time-picker>
+            <button class="btn btn-outline btn-sm" type="button" data-add-time>{% icon "plus" %} Add time</button>
+            <button class="schedule-clear-times" type="button" data-clear-times hidden>Clear times</button>
+        </div>
+    </div>
+    {{ field.errors }}
+</div>

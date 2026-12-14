@@ -1,0 +1,163 @@
+{% extends "clinic/base.html" %}{% load static clinic_ui %}
+{% block title %}Booking hours | CarePulse Clinic{% endblock %}
+{% block page_assets %}
+<link rel="stylesheet" href="{% static 'clinic/css/schedule.css' %}">
+<script defer src="{% static 'clinic/js/schedule.js' %}"></script>
+{% endblock %}
+{% block content %}
+{% include "clinic/parts/portal.html" %}
+<div class="schedule-workspace">
+    <header class="schedule-heading">
+        <div>
+            <h1>Booking hours</h1>
+            <p>{{ doctor.user }} <span aria-hidden="true">·</span> {{ doctor.specialty }}</p>
+        </div>
+        <div class="button-row">
+            {% if clinic_role == 'doctor' %}
+            <a class="btn schedule-leave-link" href="{% url 'profile' %}#consultation-settings">{% icon "video" %} Consultation settings</a>
+            {% endif %}
+            <a class="btn schedule-leave-link" href="#date-schedule">{% icon "calendar" %} Leave &amp; one-off hours</a>
+        </div>
+    </header>
+
+    <div class="schedule-layout">
+        <section class="card schedule-panel" id="weekly-schedule" aria-labelledby="weekly-heading">
+            <header class="schedule-panel-heading">
+                <h2 id="weekly-heading">Weekly booking hours</h2>
+                <p>Set the appointment start times that repeat each week.</p>
+            </header>
+            <form method="post" data-weekly-schedule>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="weekly">
+                {{ weekly.version }}{{ weekly.version.errors }}
+                {{ weekly.non_field_errors }}
+
+                <div class="schedule-bulk" data-schedule-bulk hidden>
+                    <fieldset class="schedule-day-picker">
+                        <legend>Choose days</legend>
+                        <div class="schedule-day-presets" aria-label="Choose days">
+                            <button type="button" data-day-set="all">All days</button>
+                            <button type="button" data-day-set="weekdays">Weekdays</button>
+                            <button type="button" data-day-set="weekend">Weekend</button>
+                        </div>
+                        <div class="schedule-day-options">
+                            {% for field in weekly.visible_fields %}
+                            <label>
+                                <input type="checkbox" value="{{ field.name }}" data-bulk-day {% if forloop.counter <= 5 %}checked{% endif %} aria-label="{{ field.label }}">
+                                <span aria-hidden="true">{{ field.label|slice:":3" }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                    <div class="schedule-range">
+                        <label>First start <input type="time" value="09:00" data-first-start></label>
+                        <label>Last start <input type="time" value="12:00" data-last-start></label>
+                        <label>Interval
+                            <select data-start-interval>
+                                <option value="10">10 min</option>
+                                <option value="15">15 min</option>
+                                <option value="20">20 min</option>
+                                <option value="30" selected>30 min</option>
+                                <option value="45">45 min</option>
+                                <option value="60">60 min</option>
+                                <option value="90">90 min</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="schedule-bulk-actions">
+                        <button class="btn btn-primary" type="button" data-apply-starts>Apply times</button>
+                        <p data-bulk-feedback role="status">Replaces times on the selected days. Save below to publish.</p>
+                    </div>
+                </div>
+
+                <div class="schedule-save-row">
+                    <button class="btn btn-primary">Save weekly hours</button>
+                    <p>Applies to future bookings.</p>
+                </div>
+                <div class="schedule-week">
+                    {% for field in weekly.visible_fields %}
+                    <details class="schedule-week-day" data-schedule-day="{{ field.name }}"{% if field.errors %} open{% endif %}>
+                        <summary>
+                            <strong>{{ field.label }}</strong>
+                            <span class="schedule-day-summary" data-day-summary></span>
+                            {% icon "down" %}
+                        </summary>
+                        <div class="schedule-week-day-body">
+                            {% include "clinic/parts/schedule_time_editor.html" with field=field %}
+                        </div>
+                    </details>
+                    {% endfor %}
+                </div>
+            </form>
+        </section>
+
+        <aside class="schedule-sidebar">
+            <section class="card schedule-panel" id="date-schedule" aria-labelledby="date-heading">
+                <header class="schedule-panel-heading">
+                    <h2 id="date-heading">Leave &amp; one-off hours</h2>
+                    <p>Set a leave day or adjust appointment starts for a specific date.</p>
+                </header>
+                <form method="get" action="{{ request.path }}#date-schedule" class="schedule-date-picker" data-schedule-date-picker>
+                    <label>Date <input type="date" name="day" min="{{ today|date:'Y-m-d' }}" value="{{ day|date:'Y-m-d' }}" required></label>
+                    <button class="btn btn-outline" type="submit">Load date</button>
+                </form>
+                <p class="schedule-date-note" data-date-picker-feedback role="status" hidden>Load the selected date to edit its hours.</p>
+
+                <div class="schedule-date-state{% if date_mode == 'leave' %} schedule-date-state--leave{% endif %}">
+                    {% icon "calendar" %}
+                    <div>
+                        <time datetime="{{ day|date:'Y-m-d' }}">{{ day|date:"l, j F Y" }}</time>
+                        <strong>{% if date_mode == 'leave' %}Doctor on leave{% elif date_mode == 'available' %}Custom booking hours{% else %}Following weekly hours{% endif %}</strong>
+                        {% if date_mode != 'leave' %}
+                            <small>{% if date_start_count %}{{ date_start_count }} appointment start{{ date_start_count|pluralize }}{% else %}No start times published{% endif %}</small>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <form method="post" data-date-schedule>
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="date">
+                    {{ date_form.day }}{{ date_form.day.errors }}
+                    {{ date_form.version }}{{ date_form.version.errors }}
+                    {{ date_form.non_field_errors }}
+                    <fieldset class="schedule-date-modes">
+                        <legend>Set availability for this date</legend>
+                        {{ date_form.mode.errors }}
+                        {% for option in date_form.mode %}
+                        <label class="schedule-mode{% if option.data.value == 'leave' %} schedule-mode--leave{% endif %}" for="{{ option.id_for_label }}">
+                            {{ option.tag }}
+                            <span>
+                                <strong>{{ option.choice_label }}</strong>
+                                <small>{% if option.data.value == 'leave' %}Close this date to bookings{% elif option.data.value == 'available' %}Choose different hours for this date{% else %}Follow your recurring schedule{% endif %}</small>
+                            </span>
+                        </label>
+                        {% endfor %}
+                    </fieldset>
+                    <div class="schedule-custom-times" data-custom-times>
+                        {% include "clinic/parts/schedule_time_editor.html" with field=date_form.times %}
+                    </div>
+                    <p class="schedule-date-note">Appointments affected by this date change go to reception for rebooking.</p>
+                    <button class="btn btn-primary" data-save-date>Save date schedule</button>
+                </form>
+            </section>
+
+            <section class="card schedule-panel schedule-leave-list" aria-labelledby="leave-heading">
+                <h2 id="leave-heading">Upcoming leave</h2>
+                {% if leave_days %}
+                <ul>
+                    {% for leave in leave_days %}
+                    <li><a href="?day={{ leave.schedule_date|date:'Y-m-d' }}#date-schedule" data-view-leave>
+                        <time datetime="{{ leave.schedule_date|date:'Y-m-d' }}">{{ leave.schedule_date|date:"D, j M Y" }}</time>
+                        <span>On leave</span>
+                        {% icon "arrow" %}
+                    </a></li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p>No upcoming leave days.</p>
+                {% endif %}
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}

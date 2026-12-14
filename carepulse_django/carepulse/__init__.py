@@ -1,0 +1,1 @@
+# CarePulse Django project.

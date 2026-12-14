@@ -1,0 +1,72 @@
+{% extends "clinic/base.html" %}{% load clinic_ui %}
+{% block title %}Appointment reminders | CarePulse Clinic{% endblock %}
+{% block content %}
+{% include "clinic/parts/portal.html" %}
+<header class="dashboard-header">
+    <div><h1>Appointment reminders</h1><p>Each patient receives a separate email with their visit time, doctor and check-in token.</p></div>
+    <span class="status-pill {% if preview %}payment-clinic_due{% else %}status-completed{% endif %}">{% if preview %}Console preview only{% else %}Email delivery enabled{% endif %}</span>
+</header>
+<section class="card card-body reminder-panel">
+    <header class="clinic-section-heading">
+        <span class="clinic-section-icon">{% icon "calendar" %}</span>
+        <div><h2>{% if day %}{{ day|date:"l, j F Y" }}{% else %}Upcoming appointments{% endif %}</h2>
+        <small>{{ page.paginator.count }} scheduled visit{{ page.paginator.count|pluralize }}</small></div>
+    </header>
+    <form method="get" class="filter-row">
+        <label>Find a patient<input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="Name, email or phone"></label>
+        <label>Appointment date<input type="date" name="date" min="{{ today|date:'Y-m-d' }}" value="{{ day|date:'Y-m-d' }}"></label>
+        <button class="btn btn-outline">Filter visits</button>
+        {% if q or day %}<a class="btn btn-outline" href="{% url 'reminders' %}">All upcoming visits</a>{% endif %}
+    </form>
+    {% if preview %}<p class="visit-email-status">Emails appear in the server terminal. Configure SMTP for inbox delivery.</p>{% endif %}
+    <form method="post" data-reminders>{% csrf_token %}
+        {% for visit in visits %}
+        <article class="reminder-visit">
+            <div>
+                <label class="reminder-name">
+                    <input type="checkbox" name="visits" value="{{ visit.pk }}" {% if not visit.patient.email or visit.delivery == 'sent' or visit.delivery == 'pending' or visit.delivery == 'sending' %}disabled{% endif %}>
+                    <strong>{{ visit.patient }}</strong>
+                </label>
+                <small>{{ visit.patient.email|default:"No email on file" }}</small>
+                <small>{{ visit.patient.phone|default:"No phone on file" }}</small>
+            </div>
+            <div>
+                <strong>{{ visit.appointment_date|date:"D, j M Y" }} &middot; {{ visit.appointment_time|time:"g:i A" }}</strong>
+                <small>{{ visit.doctor.user }} &middot; {{ visit.doctor.specialty }}</small>
+                <small><a href="{% url 'appointment_slip' visit.pk %}">{{ visit.token }}</a> &middot; {{ visit.get_consultation_type_display }}</small>
+            </div>
+            <div class="reminder-actions">
+                {% if not visit.patient.email %}
+                <span class="status-pill payment-clinic_due">Phone only</span>
+                {% elif visit.delivery == "sent" %}
+                <span class="status-pill status-completed">{% if visit.delivery_detail == "Printed to the development console." %}Previewed{% else %}Sent{% endif %}</span>
+                <input type="hidden" name="last_{{ visit.pk }}" value="{{ visit.last_log }}">
+                <button class="btn btn-outline btn-sm" name="resend_visit" value="{{ visit.pk }}" data-confirm="Send this appointment reminder again?">Resend</button>
+                {% elif visit.delivery == "pending" or visit.delivery == "sending" %}
+                <span class="status-pill payment-clinic_due">{{ visit.delivery|capfirst }}</span>
+                {% else %}
+                {% if visit.delivery %}<span class="status-pill status-cancelled">{{ visit.delivery|capfirst }}</span>{% endif %}
+                <button class="btn btn-primary btn-sm" name="send" value="{{ visit.pk }}">{% icon "mail" %} Send reminder</button>
+                {% endif %}
+            </div>
+        </article>
+        {% empty %}<p class="visit-email-status">No upcoming appointments match this view. Only future bookings that have not started are listed.</p>{% endfor %}
+        {% if visits %}
+        <div class="button-row reminder-bulk">
+            <label hidden data-select-label><input type="checkbox" data-select-visits> Select all eligible on this page</label>
+            <button class="btn btn-primary" data-send-selected>Send selected reminders</button>
+        </div>
+        {% endif %}
+    </form>
+    {% include "clinic/parts/pagination.html" %}
+</section>
+<section class="card dashboard-table compact-panel">
+    <header class="card-header"><h2>Email delivery activity</h2></header>
+    <table class="table clinic-history-table"><thead><tr><th scope="col">Patient and email</th><th scope="col">Result</th><th scope="col">Action</th></tr></thead>
+    <tbody>{% for log in logs %}
+    <tr><td data-label="Patient"><strong>{{ log.appointment.patient }}</strong><br>{{ log.get_event_display }} &middot; <a href="{% url 'appointment_slip' log.appointment_id %}">{{ log.appointment.token }}</a><br><small>{{ log.created_at|date:"j M Y, g:i A" }}</small></td>
+    <td data-label="Result">{% if log.detail == "Printed to the development console." %}Previewed{% else %}{{ log.get_status_display }}{% endif %}{% if log.detail %}<br><small>{{ log.detail }}</small>{% endif %}</td>
+    <td data-label="Action">{% if log.status == "failed" %}<form method="post">{% csrf_token %}<button class="btn btn-outline btn-sm" name="retry" value="{{ log.pk }}">Retry</button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="3">No delivery activity yet.</td></tr>{% endfor %}</tbody></table>
+</section>
+{% endblock %}

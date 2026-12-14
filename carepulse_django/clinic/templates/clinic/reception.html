@@ -1,0 +1,210 @@
+{% extends "clinic/base.html" %}{% load static clinic_ui %}
+{% block title %}Front desk | CarePulse Clinic{% endblock %}
+{% block page_assets %}
+<link rel="stylesheet" href="{% static 'clinic/css/front_desk.css' %}">
+{% endblock %}
+{% block content %}
+{% include "clinic/parts/portal.html" %}
+<div class="front-desk">
+    <header class="desk-heading">
+        <div>
+            <h1>Front desk</h1>
+            <time datetime="{{ today|date:'Y-m-d' }}">{% icon "calendar" %} {{ today|date:"l, j F Y" }}</time>
+        </div>
+        <nav aria-label="Front desk shortcuts">
+            <a class="btn desk-heading-link" href="#desk-booking">Book a visit</a>
+            <a class="btn desk-heading-link" href="#payments">Collect a fee</a>
+        </nav>
+    </header>
+
+    <dl class="desk-metrics" data-refresh-region="front-desk-counts">
+        <div><dt>{% icon "clock" %} Waiting</dt><dd>{{ waiting_count }}</dd></div>
+        <div><dt>{% icon "stethoscope" %} In consultation</dt><dd>{{ current_count }}</dd></div>
+        <div><dt>{% icon "check" %} Seen today</dt><dd>{{ seen_today }}</dd></div>
+    </dl>
+
+    <div class="desk-columns">
+        <div class="desk-column">
+            <section class="card desk-panel desk-check-in" aria-labelledby="check-in-title">
+                <header class="desk-panel-heading">
+                    <span class="desk-panel-icon">{% icon "check" %}</span>
+                    <div><h2 id="check-in-title">Check in with a token</h2><p>Use the token on the appointment slip to check in a patient on their appointment date.</p></div>
+                </header>
+                <form class="desk-token-form" method="post" action="{% url 'check_in' %}">
+                    {% csrf_token %}
+                    <div class="form-group">{{ token_form.token.label_tag }}{{ token_form.token }}</div>
+                    <button class="btn btn-primary">Check in patient {% icon "arrow" %}</button>
+                </form>
+            </section>
+
+            <section class="card desk-panel" data-refresh-region="front-desk-queue" aria-labelledby="desk-queue-title">
+                <header class="desk-panel-heading">
+                    <span class="desk-panel-icon">{% icon "clock" %}</span>
+                    <div><h2 id="desk-queue-title">Today’s queues</h2><p>Checked-in patients in appointment order.</p></div>
+                </header>
+                {% for doctor, waiting, current in queues %}
+                <section class="desk-doctor-queue" aria-labelledby="desk-doctor-{{ doctor.pk }}">
+                    <header>
+                        <div><h3 id="desk-doctor-{{ doctor.pk }}">{{ doctor.user }}</h3><p>{{ doctor.specialty }}</p></div>
+                        <span class="desk-badge desk-badge--neutral">{{ waiting|length }} waiting</span>
+                    </header>
+                    <ol class="desk-queue-rows">
+                        {% if current %}
+                        <li>
+                            <a class="desk-queue-row desk-queue-row--active" href="{% url 'appointment_slip' current.pk %}">
+                                <time datetime="{{ current.appointment_date|date:'Y-m-d' }}T{{ current.appointment_time|time:'H:i' }}">{{ current.appointment_time|time:"g:i A" }}</time>
+                                <span class="desk-row-name"><strong>{{ current.patient }}</strong><small>{{ current.get_consultation_type_display }}</small></span>
+                                <span class="desk-badge desk-badge--active">In consultation</span>
+                                {% icon "arrow" %}
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% for visit in waiting %}
+                        <li>
+                            <a class="desk-queue-row" href="{% url 'appointment_slip' visit.pk %}">
+                                <time datetime="{{ visit.appointment_date|date:'Y-m-d' }}T{{ visit.appointment_time|time:'H:i' }}">{{ visit.appointment_time|time:"g:i A" }}</time>
+                                <span class="desk-row-name"><strong>{{ visit.patient }}</strong><small>{{ visit.get_consultation_type_display }}</small></span>
+                                <span class="desk-badge {% if forloop.first %}desk-badge--next{% else %}desk-badge--neutral{% endif %}">{% if forloop.first %}Next in line{% else %}Waiting · {{ forloop.counter }}{% endif %}</span>
+                                {% icon "arrow" %}
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ol>
+                </section>
+                {% empty %}<p class="desk-empty">No patients are waiting or in consultation.</p>{% endfor %}
+            </section>
+        </div>
+
+        <div class="desk-column">
+            <section class="card desk-panel" id="desk-booking" aria-labelledby="desk-booking-title">
+                <header class="desk-panel-heading">
+                    <span class="desk-panel-icon">{% icon "calendar" %}</span>
+                    <div><h2 id="desk-booking-title">{% if previous %}Replacement appointment{% elif mode == 'walk_in' %}Walk-in booking{% else %}Phone booking{% endif %}</h2>
+                    {% if previous %}<p>Original visit <a href="{% url 'appointment_slip' previous.pk %}">{{ previous.token }}</a> · {{ previous.patient }}</p>{% endif %}</div>
+                </header>
+                <nav class="desk-booking-tabs" aria-label="Booking type">
+                    <a href="{% url 'reception' %}?mode=phone#desk-booking"{% if mode == 'phone' %} aria-current="page"{% endif %}>{% icon "phone" %} Phone booking</a>
+                    <a href="{% url 'reception' %}?mode=walk_in#desk-booking"{% if mode == 'walk_in' %} aria-current="page"{% endif %}>{% icon "user" %} Walk-in check-in</a>
+                </nav>
+                {% if not previous %}
+                <form method="get" action="{% url 'reception' %}#desk-booking" class="filter-row desk-inline-form">
+                    <input type="hidden" name="mode" value="{{ mode }}">
+                    <label>Find patient <input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="Name, phone or email"></label>
+                    <button class="btn btn-outline">Search</button>
+                </form>
+                {% if q %}
+                <ul class="desk-item-list">
+                    {% for patient in matches %}
+                    <li>
+                        <a class="desk-search-result" href="?mode={{ mode }}&amp;q={{ q|urlencode }}&amp;patient={{ patient.pk }}#desk-booking">
+                            <span class="desk-row-name"><strong>{{ patient }}</strong><small>{{ patient.phone|default:patient.email }}</small></span>
+                            {% icon "arrow" %}
+                        </a>
+                    </li>
+                    {% empty %}<li class="desk-empty">No matching patients.</li>{% endfor %}
+                </ul>
+                {% endif %}
+                <details class="desk-details" {% if phone_form.errors %}open{% endif %}>
+                    <summary>Register a phone-only patient</summary>
+                    <form method="post">
+                        {% csrf_token %}<input type="hidden" name="action" value="register">
+                        {% include "clinic/parts/form_fields.html" with form=phone_form %}
+                        <button class="btn btn-outline btn-sm">Register patient</button>
+                    </form>
+                </details>
+                {% endif %}
+                {% if selected %}
+                    {% include "clinic/parts/booking_form.html" with desk=True %}
+                {% else %}<p class="desk-empty">Select or register a patient to begin booking.</p>{% endif %}
+            </section>
+
+            <section class="card desk-panel" id="payments" aria-labelledby="desk-fee-title">
+                <header class="desk-panel-heading">
+                    <span class="desk-panel-icon">{% icon "search" %}</span>
+                    <div><h2 id="desk-fee-title">Collect clinic fees</h2><p>Find a visit by token or record a payment for today.</p></div>
+                </header>
+                <form method="get" action="{% url 'reception' %}#payments" class="filter-row desk-inline-form">
+                    <label for="cash-token">Appointment token
+                        <input id="cash-token" name="cash_token" value="{{ cash_token }}" maxlength="32" placeholder="CP-000123" autocomplete="off" required>
+                    </label>
+                    <button class="btn btn-outline">Look up fee</button>
+                </form>
+                <div data-refresh-region="fees">
+                {% if cash_token and not cash_visit %}<p class="desk-empty">No appointment matches that token.</p>{% endif %}
+                {% if cash_visit %}
+                <div class="desk-fee-result">
+                    <div class="desk-row-name">
+                        <a href="{% url 'appointment_slip' cash_visit.pk %}"><strong>{{ cash_visit.patient }}</strong></a>
+                        <small>PKR {{ cash_visit.booked_fee|floatformat:"2g" }} · {{ cash_visit.get_payment_state_display }}</small>
+                    </div>
+                    {% if cash_visit.payment_state == 'clinic_due' and cash_visit.status == 'booked' or cash_visit.payment_state == 'clinic_due' and cash_visit.status == 'completed' %}
+                    {% include "clinic/parts/desk_collect_fee.html" with visit=cash_visit %}
+                    {% endif %}
+                </div>
+                {% endif %}
+                <ul class="desk-item-list">
+                    {% for visit in collections %}
+                    <li class="desk-record">
+                        <div class="desk-row-name">
+                            <a href="{% url 'appointment_slip' visit.pk %}"><strong>{{ visit.patient }}</strong></a>
+                            <small>{{ visit.doctor.user }} · {{ visit.appointment_time|time:"g:i A" }}</small>
+                        </div>
+                        <strong class="desk-fee-amount">PKR {{ visit.booked_fee|floatformat:"2g" }}</strong>
+                        {% include "clinic/parts/desk_collect_fee.html" %}
+                    </li>
+                    {% empty %}<li class="desk-empty">No unpaid clinic visits today.</li>{% endfor %}
+                </ul>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="desk-follow-through">
+        <section class="card desk-panel dashboard-table" data-refresh-region="attendance" aria-labelledby="desk-attendance-title">
+            <header class="desk-panel-heading">
+                <span class="desk-panel-icon">{% icon "check" %}</span>
+                <div><h2 id="desk-attendance-title">Attendance review</h2><p>Correct check-ins and missed visits.</p></div>
+            </header>
+            <table class="table clinic-history-table desk-attendance-table">
+                <thead><tr><th scope="col">Appointment</th><th scope="col">Attendance</th><th scope="col">Correction</th></tr></thead>
+                <tbody>
+                    {% for visit in attendance %}
+                    <tr>
+                        <td data-label="Appointment"><a href="{% url 'appointment_slip' visit.pk %}"><strong>{{ visit.patient }}</strong></a><br><small>{{ visit.appointment_time|time:"g:i A" }} · {{ visit.doctor.user }}</small></td>
+                        <td data-label="Attendance"><span class="desk-badge {% if visit.status == 'no_show' %}desk-badge--missed{% elif visit.consultation_started_at %}desk-badge--active{% elif visit.checked_in_at %}desk-badge--next{% else %}desk-badge--neutral{% endif %}">{{ visit.queue_state }}</span></td>
+                        <td data-label="Correction">
+                            {% if not visit.consultation_started_at %}
+                            <form method="post" action="{% url 'correct_attendance' visit.pk %}">
+                                {% csrf_token %}<input type="hidden" name="version" value="{{ visit.last_event|default:0 }}">
+                                {% if visit.status == "no_show" %}<button class="btn btn-outline btn-sm" name="action" value="restore">Restore booking</button>
+                                {% elif visit.checked_in_at %}<button class="btn btn-outline btn-sm" name="action" value="undo_check_in">Undo check-in</button>
+                                {% else %}<button class="btn btn-outline btn-sm" name="action" value="no_show">Mark missed</button>{% endif %}
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}<tr><td colspan="3">No bookings to review today.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </section>
+        <section class="card desk-panel" data-refresh-region="rebooking" aria-labelledby="desk-rebook-title">
+            <header class="desk-panel-heading">
+                <span class="desk-panel-icon">{% icon "calendar" %}</span>
+                <div><h2 id="desk-rebook-title">Appointments needing rebooking</h2></div>
+            </header>
+            <ul class="desk-item-list">
+                {% for visit in rebooking %}
+                <li class="desk-record">
+                    <div class="desk-row-name">
+                        <strong>{{ visit.patient }}</strong>
+                        <small>{{ visit.doctor.user }} · {{ visit.appointment_date|date:"j M" }}</small>
+                        <span class="desk-badge desk-badge--missed">{{ visit.get_cancellation_reason_display }}</span>
+                    </div>
+                    <a class="btn btn-outline btn-sm" href="{% url 'rebook_visit' visit.pk %}">Book replacement</a>
+                </li>
+                {% empty %}<li class="desk-empty">No appointments need rebooking.</li>{% endfor %}
+            </ul>
+        </section>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "clinic/base.html" %}
+{% block title %}Appointment slip | CarePulse Clinic{% endblock %}
+{% block content %}
+<div class="narrow-page booking-page">
+    <a class="back-link no-print" href="{% url 'workspace' %}">← Back to workspace</a>
+    <article class="card appointment-slip" data-refresh-region="slip" data-visit="{{ visit.pk }}">
+        <header class="card-header"><div><p>CarePulse Clinic</p><h1>Appointment slip</h1></div><button type="button" class="btn btn-outline btn-sm no-print" data-print>Print slip</button></header>
+        <div class="card-body">
+            <div class="slip-token"><span>Appointment token</span><strong>{{ visit.token }}</strong></div>
+            <dl class="slip-details">
+                <div><dt>Patient</dt><dd>{{ visit.patient.full_name }}</dd></div>
+                <div><dt>Doctor</dt><dd>{{ visit.doctor.user }}<small>{{ visit.doctor.specialty }}</small></dd></div>
+                <div><dt>Date and time</dt><dd>{{ visit.appointment_date|date:"l, j F Y" }} · {{ visit.appointment_time|time:"g:i A" }}</dd></div>
+                <div><dt>Visit type</dt><dd>{{ visit.get_consultation_type_display }}</dd></div>
+                <div><dt>Consultation fee</dt><dd>PKR {{ visit.booked_fee|floatformat:"2g" }}</dd></div>
+                <div><dt>Status and payment</dt><dd>{% include "clinic/parts/appointment_status.html" %}</dd></div>
+            </dl>
+            {% if clinic_role == "patient" and visit.status == "booked" and visit.appointment_date > today %}
+                <p class="no-print">Check-in opens on {{ visit.appointment_date|date:"l, j F Y" }}.</p>
+            {% endif %}
+            {% if email_log %}
+            <p class="visit-email-status no-print">
+                <strong>{{ email_log.get_event_display }} email</strong>
+                {% if email_log.detail == 'Printed to the development console.' %} · Previewed in the local console
+                {% elif email_log.detail == 'Accepted by the SMTP server.' %} · Sent to your email address
+                {% elif email_log.status == 'sent' %} · Processed
+                {% elif email_log.status == 'failed' %} · Delivery failed
+                {% elif email_log.status == 'skipped' %} · Skipped
+                {% else %} · Pending{% endif %}
+            </p>
+            {% endif %}
+            {% include "clinic/parts/wait.html" %}
+            {% if visit.consultation_finished_at %}<p class="visit-finished">Consultation completed on {{ visit.consultation_finished_at|date:"j M Y" }} at {{ visit.consultation_finished_at|date:"g:i A" }}.</p>{% endif %}
+            {% if visit.reason %}<p><strong>Visit reason</strong><br>{{ visit.reason }}</p>{% endif %}
+            {% if visit.cancellation_reason %}<p>{{ visit.get_cancellation_reason_display }}</p>{% endif %}
+            {% if visit.replacement %}<p><a href="{% url 'appointment_slip' visit.replacement.pk %}">Open replacement appointment · {{ visit.replacement.token }}</a></p>{% endif %}
+            {% if visit.previous_appointment %}<p><a href="{% url 'appointment_slip' visit.previous_appointment.pk %}">Open original appointment</a></p>{% endif %}
+            {% if visit.doctor_notes and clinic_role != 'receptionist' %}<section class="clinic-notes"><h2>Consultation notes</h2>{{ visit.doctor_notes|linebreaks }}</section>{% endif %}
+            {% if visit.payment_state == 'refund_pending' and visit.payment_attempt %}
+            <p>{% if visit.payment_attempt.refund_failed_at %}The refund needs clinic review.{% else %}Your refund is being processed.{% endif %}{% if clinic_role == 'patient' %} <a href="{% url 'payment_status' visit.payment_attempt.reference %}">Check refund status</a>{% endif %}</p>
+            {% endif %}
+            <div class="button-row card-actions no-print">
+                {% if visit.status == "booked" %}
+                    {% if visit.consultation_type == "video" and clinic_role == "patient" and visit.appointment_date == today and not visit.checked_in_at %}
+                    <form method="post" action="{% url 'video_check_in' visit.pk %}">{% csrf_token %}<button class="btn btn-primary">Check in for video</button></form>
+                    {% endif %}
+                    {% if join_url %}<a class="btn btn-primary" rel="noopener noreferrer" target="_blank" href="{{ join_url }}">Join video consultation</a>{% endif %}
+                    {% if clinic_role == "admin" and visit.consultation_started_at %}
+                    <form method="post" action="{% url 'complete_consultation' visit.pk %}">{% csrf_token %}<button class="btn btn-outline" data-confirm="Complete this active consultation?">Complete visit</button></form>
+                    {% endif %}
+                    {% if not visit.consultation_started_at and clinic_role != "receptionist" %}
+                        {% if clinic_role != 'patient' and not visit.checked_in_at %}<a class="btn btn-outline" href="{% url 'reschedule_visit' visit.pk %}">Change time</a>{% endif %}
+                        {% if clinic_role != 'patient' or visit.appointment_date >= today %}
+                        <form method="post" action="{% url 'cancel_appointment' visit.pk %}">{% csrf_token %}
+                            <button class="btn btn-outline clinic-danger" data-confirm="Cancel this appointment?">Cancel appointment</button>
+                        </form>
+                        {% endif %}
+                    {% endif %}
+                {% elif visit.status == "completed" and clinic_role == "patient" and not visit.review %}
+                    <a class="btn btn-primary" href="{% url 'submit_review' visit.pk %}">Review your visit</a>
+                {% endif %}
+            </div>
+            {% if visit.status == 'booked' and not visit.consultation_started_at and visit.payment_state == 'online_paid' and clinic_role == 'patient' %}<p class="form-footer no-print">Online payments are refunded when you cancel at least two hours before the scheduled start.</p>{% endif %}
+        </div>
+    </article>
+</div>
+{% endblock %}

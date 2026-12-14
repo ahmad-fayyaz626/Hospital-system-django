@@ -1,0 +1,67 @@
+{% extends "clinic/base.html" %}{% load clinic_ui %}
+{% block title %}{{ question.title }} | CarePulse Clinic{% endblock %}
+{% block content %}
+<div class="question-board question-detail">
+    <a class="back-link" href="{% url 'questions' %}">← Questions</a>
+    <article class="card card-body">
+        <div class="question-meta">
+            <span>{{ question.specialty }}</span>
+            {% if clinic_role == 'admin' %}<a href="{% url 'moderate_question' question.pk %}">Moderate question</a>{% endif %}
+        </div>
+        <h1>{{ question.title }}</h1>
+        <p class="thread-status">
+            Anonymous question · Age {{ question.age }} · {{ question.gender }}
+            {% if clinic_role == "admin" or question.status != 'approved' %} · {{ question.get_status_display }}{% endif %}
+        </p>
+        <div class="question-body">{{ question.details|linebreaks }}</div>
+    </article>
+
+    <section aria-labelledby="thread-heading">
+        <h2 class="thread-heading" id="thread-heading">Replies and follow-ups</h2>
+        {% if thread %}
+        <ol class="question-thread">
+            {% for reply, kind in thread %}
+            <li class="{% if kind == 'answer' %}thread-answer{% else %}thread-followup{% endif %}">
+                <header class="thread-entry-header">
+                    <span class="thread-kind">{% if kind == 'answer' %}{% icon "stethoscope" %} Doctor answer{% else %}{% icon "message" %} Patient follow-up{% endif %}</span>
+                    <time datetime="{{ reply.created_at|date:'c' }}">{{ reply.created_at|date:"j M Y, H:i" }}</time>
+                </header>
+                {% if kind == "answer" %}
+                    <h3 class="thread-author"><a href="{% url 'doctor_detail' reply.doctor_id %}">{{ reply.doctor.user }}</a></h3>
+                    {{ reply.answer|linebreaks }}
+                    {% if reply.offer %}<a class="btn btn-outline btn-sm thread-booking" href="{% url 'doctor_detail' reply.doctor_id %}">See appointment times</a>{% endif %}
+                {% else %}
+                    {% if clinic_role == 'admin' %}<p class="thread-status">{{ reply.get_status_display }}</p>{% endif %}
+                    {{ reply.message|linebreaks }}
+                {% endif %}
+                {% if clinic_role == 'admin' %}<a class="thread-moderation-link" href="{% url 'moderate_reply' kind reply.pk %}">Moderate reply</a>{% endif %}
+            </li>
+            {% endfor %}
+        </ol>
+        {% else %}
+        <p class="question-empty">No replies yet.</p>
+        {% endif %}
+    </section>
+
+    {% if reply_form %}
+    <section class="thread-composer">
+        <h2>Reply to this question</h2>
+        <form method="post">
+            {% csrf_token %}<input type="hidden" name="action" value="reply">
+            {% include "clinic/parts/form_fields.html" with form=reply_form %}
+            <button class="btn btn-primary">Publish reply</button>
+        </form>
+    </section>
+    {% endif %}
+    {% if follow_form %}
+    <section class="thread-composer">
+        <h2>Post a follow-up</h2>
+        <form method="post">
+            {% csrf_token %}<input type="hidden" name="action" value="follow">
+            {% include "clinic/parts/form_fields.html" with form=follow_form %}
+            <button class="btn btn-primary">Publish follow-up</button>
+        </form>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends "clinic/base.html" %}{% load static clinic_ui %}
+{% block title %}Payment status | CarePulse Clinic{% endblock %}
+{% block page_assets %}
+<link rel="stylesheet" href="{% static 'clinic/css/payment.css' %}">
+<script defer src="{% static 'clinic/js/payment.js' %}"></script>
+{% endblock %}
+{% block content %}
+<div class="payment-page">
+    <a class="back-link" href="{% url 'patient_dashboard' %}">← My appointments</a>
+    <div class="payment-layout">
+        <section class="payment-status-card payment-state-{{ state }}" data-payment-status {% if auto_verify %}data-verify{% endif %} aria-labelledby="payment-title">
+            <header class="payment-status-heading">
+                <span class="payment-symbol" aria-hidden="true">
+                    {% if state == "paid" or state == "refunded" or state == "paid_without_visit" or state == "paid_cancelled" %}{% icon "check" %}
+                    {% elif state == "declined" or state == "unavailable" %}{% icon "close" %}
+                    {% else %}{% icon "clock" %}{% endif %}
+                </span>
+                {% if stripe_test_mode %}<span class="payment-test-label">Stripe test mode</span>{% endif %}
+            </header>
+            {% if state == "verifying" %}
+                <h1 id="payment-title">Verifying your payment</h1>
+                <p>We’re checking with Stripe before confirming your appointment.</p>
+                <div class="payment-progress" aria-hidden="true"></div>
+            {% elif state == "paid" %}
+                <h1 id="payment-title">Payment verified</h1>
+                {% if attempt.appointment.status == "completed" %}
+                <p>Your consultation is complete. Open the appointment slip for your notes.</p>
+                {% elif attempt.appointment.status == "no_show" %}
+                <p>The clinic marked this visit as missed. Contact reception if this is incorrect.</p>
+                {% else %}
+                <p>Your appointment is confirmed. Open your appointment slip for your booking details and check-in instructions.</p>
+                {% endif %}
+                <div class="payment-email-notice">
+                    {% icon "mail" %}
+                    <div>
+                        <strong>Confirmation email</strong>
+                        {% if confirmation_email.detail == 'Accepted by the SMTP server.' %}
+                            <p>Sent to your email address.</p>
+                        {% elif confirmation_email.detail == 'Printed to the development console.' %}
+                            <p>Previewed in the local console.</p>
+                        {% elif confirmation_email.status == 'failed' %}
+                            <p>The email could not be sent. Your appointment slip is ready.</p>
+                        {% elif confirmation_email.status == 'skipped' %}
+                            <p>No confirmation email was sent. Open your slip for the booking details.</p>
+                        {% elif confirmation_email.status == 'sent' %}
+                            <p>Your confirmation email was processed.</p>
+                        {% elif confirmation_email %}
+                            <p>Your confirmation email is queued.</p>
+                        {% else %}
+                            <p>Confirmation email status is unavailable. Your appointment slip is ready.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            {% elif state == "paid_without_visit" %}
+                <h1 id="payment-title">Payment verified</h1>
+                <p>Contact the clinic with your payment reference for help locating the appointment.</p>
+            {% elif state == "paid_cancelled" %}
+                <h1 id="payment-title">Appointment cancelled</h1>
+                <p>Stripe verified the original payment. Open the appointment slip for the current visit and payment details.</p>
+            {% elif state == "declined" %}
+                <h1 id="payment-title">Payment declined</h1>
+                <p>Stripe declined the last card payment. {% if can_continue %}Try another card before the slot hold ends.{% else %}Choose an available time to start a new checkout.{% endif %}</p>
+            {% elif state == "unavailable" %}
+                <h1 id="payment-title">Checkout unavailable</h1>
+                <p>{% if can_continue %}Stripe Checkout could not open. Your slot is still on hold, so you can try again.{% else %}Start a fresh checkout to pay for this visit.{% endif %}</p>
+            {% elif state == "pending" %}
+                <h1 id="payment-title">Awaiting verification</h1>
+                <p>Stripe hasn’t confirmed your payment yet. Check the status again before attempting another payment.</p>
+            {% elif state == "expired" %}
+                <h1 id="payment-title">{% if attempt.released_at %}Slot released{% else %}Checkout expired{% endif %}</h1>
+                <p>Choose an available time to start a new booking.</p>
+            {% elif state == "refund_pending" %}
+                <h1 id="payment-title">Refund pending</h1>
+                <p>{% if attempt.refund_failed_at %}Contact the clinic with your payment reference for help with the refund.{% else %}Check again for Stripe’s latest refund status.{% endif %}</p>
+            {% elif state == "refunded" %}
+                <h1 id="payment-title">Refund confirmed</h1>
+                <p>Stripe confirmed that your refund was issued to the original payment method.</p>
+            {% else %}
+                <h1 id="payment-title">Awaiting payment</h1>
+                <p>Continue to Stripe to confirm your appointment.</p>
+            {% endif %}
+            {% if error_notice %}<p class="payment-inline-notice" role="alert">{{ error_notice }}</p>{% endif %}
+            <p class="payment-inline-notice" data-verification-error role="alert" hidden>Verification couldn’t finish. Use Check payment status to try again.</p>
+
+            {% if attempt.appointment_id and not attempt.appointment.patient_deleted %}
+                <a class="btn btn-primary payment-main-action" href="{% url 'appointment_slip' attempt.appointment_id %}">Open appointment slip {% icon "arrow" %}</a>
+            {% endif %}
+            {% if attempt.state == "open" or attempt.state == "refund_pending" %}
+            <form method="post" class="payment-actions" data-payment-actions>
+                {% csrf_token %}
+                {% if can_continue and state != "verifying" and state != "pending" %}
+                    <button class="btn btn-primary" name="action" value="checkout">{% if state == "declined" %}Try another card{% elif state == "unavailable" %}Retry Stripe Checkout{% else %}Continue to Stripe{% endif %} {% icon "arrow" %}</button>
+                {% elif not can_continue and attempt.state == "open" and state != "verifying" and state != "pending" %}
+                    <button class="btn btn-primary" name="action" value="restart">Start a new booking {% icon "arrow" %}</button>
+                {% endif %}
+                {% if attempt.session_id or attempt.state == "refund_pending" %}
+                    <button class="btn btn-outline" name="action" value="refresh">Check payment status</button>
+                {% endif %}
+                {% if attempt.state == "open" and state != "verifying" and state != "pending" %}
+                    <button class="btn payment-release" name="action" value="cancel" data-confirm="Release this appointment slot?">Release slot</button>
+                {% endif %}
+            </form>
+            {% elif state == "expired" or state == "declined" %}
+                <a class="btn btn-primary payment-main-action" href="{{ booking_url }}">Choose a time {% icon "arrow" %}</a>
+            {% endif %}
+        </section>
+
+        <aside class="payment-summary-card" aria-labelledby="summary-title">
+            <h2 id="summary-title">Appointment summary</h2>
+            <dl>
+                <div><dt>Doctor</dt><dd>{% if attempt.appointment %}{{ attempt.appointment.doctor.user }}{% elif attempt.doctor %}{{ attempt.doctor.user }}{% else %}CarePulse Clinic{% endif %}</dd></div>
+                <div><dt>Date and time</dt><dd>{{ attempt.appointment.appointment_date|default:attempt.visit_date|date:"D, j M Y" }} · {{ attempt.appointment.appointment_time|default:attempt.visit_time|time:"g:i A" }}</dd></div>
+                <div><dt>Visit type</dt><dd>{{ attempt.get_visit_type_display }}</dd></div>
+                <div class="payment-total"><dt>Consultation fee</dt><dd>PKR {{ amount|floatformat:"2g" }}</dd></div>
+                {% if can_continue %}<div><dt>Slot held until</dt><dd>{{ attempt.expires_at|date:"g:i A" }}</dd></div>{% endif %}
+            </dl>
+            <div class="payment-reference"><span>Payment reference</span><code>{{ attempt.reference }}</code></div>
+        </aside>
+    </div>
+</div>
+{% endblock %}

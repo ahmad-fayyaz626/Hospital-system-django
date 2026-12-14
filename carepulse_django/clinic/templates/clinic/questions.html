@@ -1,0 +1,48 @@
+{% extends "clinic/base.html" %}
+{% block title %}Questions and answers | CarePulse Clinic{% endblock %}
+{% block content %}
+{% if user.is_authenticated %}{% include "clinic/parts/portal.html" %}{% endif %}
+<div class="question-board">
+    <header class="question-heading">
+        <div>
+            <h1>{% if clinic_role == 'admin' %}Question moderation{% elif clinic_role == 'doctor' %}Specialty questions{% else %}Ask a doctor{% endif %}</h1>
+            <p>Browse anonymous questions and follow-up replies by specialty.</p>
+        </div>
+        {% if clinic_role == 'patient' or clinic_role == 'guest' %}
+        <a class="btn hospital-book" href="{% url 'ask_question' %}">Submit a question</a>
+        {% endif %}
+    </header>
+    <section class="question-feed compact-panel" aria-label="Question list">
+        {% if clinic_role == 'patient' or clinic_role == 'guest' %}
+        <nav class="button-row dashboard-tabs" aria-label="Question views">
+            <a class="btn {% if mine %}btn-outline{% else %}btn-primary{% endif %}" href="{% url 'questions' %}" {% if not mine %}aria-current="page"{% endif %}>Public questions</a>
+            <a class="btn {% if mine %}btn-primary{% else %}btn-outline{% endif %}" href="?mine=1" {% if mine %}aria-current="page"{% endif %}>My questions</a>
+        </nav>
+        {% endif %}
+        <form method="get" class="card filter-row question-filters">
+            {% if mine %}<input type="hidden" name="mine" value="1">{% endif %}
+            <label>Search questions <input type="search" name="q" value="{{ q }}" maxlength="100"></label>
+            <label>Specialty <select name="specialty"><option value="">All specialties</option>{% for specialty in specialties %}<option value="{{ specialty.pk }}" {% if selected_specialty == specialty.pk|stringformat:"s" %}selected{% endif %}>{{ specialty }}</option>{% endfor %}</select></label>
+            <button class="btn btn-outline">Apply filters</button>
+        </form>
+        {% for question in page %}
+        <article class="community-post question-preview{% if question.answer_count %} has-answers{% endif %}">
+            <div class="question-meta">
+                <span>{{ question.specialty }}</span>
+                {% if mine or clinic_role == 'admin' %}<small>{{ question.get_status_display }}</small>{% endif %}
+            </div>
+            <h2><a href="{% url 'question_thread' question.pk %}">{{ question.title }}</a></h2>
+            <p>{{ question.details|truncatechars:180 }}</p>
+            <div class="question-foot">
+                <span class="question-answer-count{% if question.answer_count %} has-answers{% endif %}">
+                    {% if question.answer_count %}{{ question.answer_count }} doctor answer{{ question.answer_count|pluralize }}{% else %}No answers yet{% endif %}
+                </span>
+            </div>
+        </article>
+        {% empty %}
+        <div class="question-empty"><p>No questions match this view.</p></div>
+        {% endfor %}
+    </section>
+    {% include "clinic/parts/pagination.html" %}
+</div>
+{% endblock %}

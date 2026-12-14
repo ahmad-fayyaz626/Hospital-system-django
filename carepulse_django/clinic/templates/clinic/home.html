@@ -1,0 +1,128 @@
+{% extends "clinic/base.html" %}{% load static clinic_ui %}
+{% block content %}
+<div class="hospital-home">
+    <section class="home-finder django-hero" aria-labelledby="clinic-hero-title">
+        <div class="hero-copy">
+            <p class="hero-label">{% icon "pulse" %} CarePulse Clinic</p>
+            <h1 id="clinic-hero-title">Find the right doctor <em>for your visit.</em></h1>
+            <p>Book a specialist consultation in clinic or by video. Get a check-in token and follow your place in the queue.</p>
+            <div class="button-row">
+                <a class="btn hospital-book" href="#doctor-directory">Book an appointment {% icon "arrow" %}</a>
+                <a class="hero-visit-link" href="#visiting">How visits work</a>
+            </div>
+        </div>
+        <div class="hero-photo">
+            <img src="{% static 'clinic/images/clinic-hero.webp' %}" width="1400" height="933" fetchpriority="high" alt="A doctor speaks with a patient in a sunlit consultation room">
+        </div>
+        <form method="get" action="{% url 'home' %}#doctor-directory" class="finder-form" role="search" aria-label="Quick doctor search">
+            <label for="search-input"><span>{% icon "search" %} Doctor or concern</span><input type="search" name="q" id="search-input" placeholder="Name, specialty, or concern" maxlength="100" value="{{ filters.q }}"></label>
+            <label><span>{% icon "stethoscope" %} Specialty</span><select name="specialty"><option value="">All specialties</option>{% for specialty in specialties %}<option value="{{ specialty.pk }}" {% if filters.specialty == specialty %}selected{% endif %}>{{ specialty }}</option>{% endfor %}</select></label>
+            <label><span>{% icon "calendar" %} Appointment date</span><input type="date" name="date" min="{{ today|date:'Y-m-d' }}" value="{{ day|date:'Y-m-d' }}"></label>
+            <button class="btn btn-primary" type="submit">Find doctors {% icon "arrow" %}</button>
+        </form>
+    </section>
+
+    <section class="home-block" aria-labelledby="specialty-title">
+        <div class="home-heading">
+            <h2 id="specialty-title">Browse specialties</h2>
+            <div class="rail-controls" hidden>
+                <button type="button" aria-label="Previous specialties" aria-controls="specialty-rail">{% icon "arrow" %}</button>
+                <button type="button" aria-label="Next specialties" aria-controls="specialty-rail">{% icon "arrow" %}</button>
+            </div>
+        </div>
+        <div class="department-rail" id="specialty-rail">
+            {% for specialty in specialties %}
+            <a class="department" href="?specialty={{ specialty.pk }}&amp;date={{ day|date:'Y-m-d' }}#doctor-directory">
+                <span class="department-icon">{% icon specialty.name %}</span><strong>{{ specialty }}</strong>
+            </a>
+            {% empty %}<p>Specialties will appear here when the clinic adds them.</p>{% endfor %}
+        </div>
+        {% if concerns %}
+        <div class="concern-strip"><h2>Common concerns</h2><div>
+            {% for concern in concerns %}<a href="?q={{ concern|urlencode }}&amp;date={{ day|date:'Y-m-d' }}#doctor-directory">{{ concern }}</a>{% endfor %}
+        </div></div>
+        {% endif %}
+    </section>
+    <section class="clinic-directory home-block" id="doctor-directory" aria-labelledby="directory-title">
+        <div class="home-heading"><div>
+            <h2 id="directory-title">{% if filters.q or filters.specialty %}Matching doctors{% else %}Meet our doctors{% endif %}</h2>
+            <p>Availability for {{ day|date:"l, j F" }} · {{ page.paginator.count }} doctor{{ page.paginator.count|pluralize }}</p>
+        </div><a class="home-link" href="{% url 'home' %}#doctor-directory">Clear filters</a></div>
+        {% if filter_errors %}<div class="alert alert-error">Check the highlighted filters. {{ filter_errors }}</div>{% endif %}
+        <form method="get" action="{% url 'home' %}#doctor-directory" class="directory-search" role="search" aria-label="Filter doctors">
+            <div class="directory-search-fields">
+                <label><span>Doctor or concern</span><input type="search" name="q" value="{{ filters.q }}" maxlength="100" placeholder="Name, specialty, or concern"></label>
+                <label><span>Specialty</span><select name="specialty"><option value="">All specialties</option>{% for specialty in specialties %}<option value="{{ specialty.pk }}" {% if filters.specialty == specialty %}selected{% endif %}>{{ specialty }}</option>{% endfor %}</select></label>
+                <label><span>Appointment date</span><input type="date" name="date" min="{{ today|date:'Y-m-d' }}" value="{{ day|date:'Y-m-d' }}"></label>
+            </div>
+            <details class="directory-advanced" {% if filters.gender or filters.max_fee or filters.rating or filters.sort or filters.layout %}open{% endif %}>
+                <summary>More filters</summary>
+                <div class="directory-filter-fields">
+                    <label>Doctor gender<select name="gender"><option value="">Any</option><option {% if filters.gender == "Female" %}selected{% endif %}>Female</option><option {% if filters.gender == "Male" %}selected{% endif %}>Male</option><option {% if filters.gender == "Other" %}selected{% endif %}>Other</option></select></label>
+                    <label>Maximum in-clinic fee (PKR)<input type="number" name="max_fee" min="0" step="0.01" value="{{ filters.max_fee|default_if_none:'' }}"></label>
+                    <label>Minimum rating<input type="number" name="rating" min="1" max="5" value="{{ filters.rating|default_if_none:'' }}"></label>
+                    <label>Sort by<select name="sort"><option value="">Name</option><option value="fee" {% if filters.sort == 'fee' %}selected{% endif %}>Lowest fee</option><option value="experience" {% if filters.sort == 'experience' %}selected{% endif %}>Most experienced</option><option value="rating" {% if filters.sort == 'rating' %}selected{% endif %}>Highest rated</option></select></label>
+                    <label>Display<select name="layout"><option value="">Cards</option><option value="list" {% if filters.layout == 'list' %}selected{% endif %}>List</option></select></label>
+                </div>
+            </details>
+            <div class="directory-search-footer">
+                <div class="directory-toggles">
+                    <label><input type="checkbox" name="open" value="1" {% if filters.open %}checked{% endif %}> Open slots</label>
+                    <label><input type="checkbox" name="today" value="1" {% if filters.today %}checked{% endif %}> Available today</label>
+                    <label><input type="checkbox" name="video" value="1" {% if filters.video %}checked{% endif %}> Video visits</label>
+                </div>
+                <button class="btn btn-primary" type="submit">Apply filters</button>
+            </div>
+        </form>
+        <div class="doctors-grid {% if filters.layout == 'list' %}django-doctor-list{% endif %}">
+            {% for doctor in doctors %}
+                {% include "clinic/parts/doctor_card.html" %}
+            {% empty %}
+                <div class="card card-body"><h3>No matching doctors</h3><p>Try removing a filter or choosing another date.</p></div>
+            {% endfor %}
+        </div>
+        {% include "clinic/parts/pagination.html" with anchor="#doctor-directory" %}
+    </section>
+
+    <section class="home-block" aria-labelledby="care-options">
+        <h2 id="care-options">Plan your appointment</h2>
+        <div class="care-paths">
+            <a class="care-path visit-path" href="#doctor-directory"><div><h3>Find a specialist</h3><p>Compare consultation fees and see appointment times by date.</p><strong>Browse doctors {% icon "arrow" %}</strong></div><span class="path-art calendar-art" aria-hidden="true"><i></i><b>{% icon "calendar" %}</b></span></a>
+            <a class="care-path queue-path" href="{% if clinic_role == 'patient' %}{% url 'patient_dashboard' %}{% else %}{% url 'login' %}{% endif %}"><div><h3>Follow your visit</h3><p>Open your appointment slip, find your token and check your wait.</p><strong>My appointments {% icon "arrow" %}</strong></div><span class="path-art token-art" aria-hidden="true"><i></i><b>{% icon "pulse" %}</b></span></a>
+        </div>
+    </section>
+    <section class="home-block" id="visiting" aria-labelledby="visit-title">
+        <h2 id="visit-title">How clinic visits work</h2>
+        <ol class="visit-steps">
+            <li><strong>Book your consultation</strong><p>Pick a doctor and a time. Your appointment slip contains the check-in token.</p></li>
+            <li><strong>Check in at reception</strong><p>Give the receptionist your token when you arrive.</p></li>
+            <li><strong>Follow your turn</strong><p>See your place in line and estimated wait from your appointment slip.</p></li>
+        </ol>
+    </section>
+    <section class="home-block" aria-labelledby="services-title">
+        <h2 id="services-title">Other ways to get care</h2>
+        <div class="home-upcoming">
+            <article class="clinic-service-card"><span class="service-symbol">{% icon "video" %}</span><div><h3>Video consultations</h3><p>Meet a doctor online and pay securely when you book.</p><a class="btn btn-primary" href="?video=1#doctor-directory">Find video doctors</a></div></article>
+            <article class="clinic-service-card"><span class="service-symbol">{% icon "message" %}</span><div><h3>Ask a doctor</h3><p>Browse specialty questions or submit your own anonymously.</p><a class="btn btn-outline" href="{% url 'questions' %}">Browse questions</a></div></article>
+        </div>
+    </section>
+    {% if recent_questions %}
+    <section class="home-block"><div class="home-heading"><h2>Recently answered</h2><a class="home-link" href="{% url 'questions' %}">All questions</a></div>
+        <div class="recent-question-grid">{% for question in recent_questions %}<a class="recent-question" href="{% url 'question_thread' question.pk %}"><small>{{ question.specialty }}</small><strong>{{ question.title }} {% icon "arrow" %}</strong></a>{% endfor %}</div>
+    </section>
+    {% endif %}
+    {% if recent_reviews %}
+    <section class="home-block"><div class="home-heading"><h2>What patients say</h2><a class="home-link" href="{% url 'reviews' %}">All reviews</a></div>
+        <div class="department-rail">{% for review in recent_reviews %}<article class="card review-tile card-body"><small>{{ review.doctor.user }} · {{ review.rating }}/5</small><h3>{{ review.title }}</h3><p>{{ review.comment|truncatechars:180 }}</p></article>{% endfor %}</div>
+    </section>
+    {% endif %}
+    <section class="home-block visit-questions" aria-labelledby="before-title">
+        <h2 id="before-title">Before your appointment</h2>
+        <div>
+            <details><summary>Where is my appointment token?</summary><p>Open My appointments and select your appointment slip. For a phone booking, ask reception for the token.</p></details>
+            <details><summary>What happens if my doctor takes leave?</summary><p>Reception can arrange a replacement. Open your original slip to see the new appointment when it is booked.</p></details>
+            <details><summary>Can I check in as a walk-in?</summary><p>Reception can book and check you in if your doctor has an open start today.</p></details>
+        </div>
+    </section>
+</div>
+{% endblock %}

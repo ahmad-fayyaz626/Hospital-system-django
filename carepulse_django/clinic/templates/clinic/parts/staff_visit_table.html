@@ -1,0 +1,19 @@
+<table class="table clinic-history-table">
+<thead><tr><th scope="col">Patient</th><th scope="col">Doctor and time</th><th scope="col">Status and payment</th><th scope="col">Actions</th></tr></thead>
+<tbody>{% for visit in visits %}
+<tr>
+    <td data-label="Patient">{{ visit.patient }}{% if visit.patient.phone %}<br><small>{{ visit.patient.phone }}</small>{% endif %}</td>
+    <td data-label="Doctor and time">{{ visit.doctor.user }}<br><small>{{ visit.appointment_date|date:"j M Y" }} · {{ visit.appointment_time|time:"g:i A" }} · {{ visit.get_consultation_type_display }}</small></td>
+    <td data-label="Status">{% include "clinic/parts/appointment_status.html" %}{% if visit.cancellation_reason %}<br><small>{{ visit.get_cancellation_reason_display }}</small>{% endif %}</td>
+    <td data-label="Actions"><div class="button-row">
+        <a class="btn btn-outline btn-sm" href="{% url 'appointment_slip' visit.pk %}">Open slip</a>
+        {% if visit.status == "booked" and not visit.checked_in_at and not visit.consultation_started_at %}
+        <a class="btn btn-outline btn-sm" href="{% url 'reschedule_visit' visit.pk %}">Change time</a>
+        {% endif %}
+        {% if clinic_role == "admin" and visit.payment_state == "clinic_due" and visit.status != "completed" and visit.status != "booked" %}
+        <form method="post" action="{% url 'appointment_history' visit.pk %}">{% csrf_token %}<button class="btn btn-outline btn-sm clinic-danger" name="action" value="delete" data-confirm="Permanently remove this appointment?">Delete</button></form>
+        {% endif %}
+    </div></td>
+</tr>
+{% empty %}<tr><td colspan="4">No appointments match this view.</td></tr>{% endfor %}</tbody>
+</table>

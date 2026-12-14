@@ -1,0 +1,125 @@
+{% load static clinic_ui %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8fbfa">
+    <meta name="description" content="Find a doctor, book a consultation and follow your appointment at CarePulse Clinic.">
+    <title>{% block title %}CarePulse Clinic{% endblock %}</title>
+    <link rel="icon" href="{% static 'clinic/images/carepulse-mark.svg' %}">
+    <link rel="stylesheet" href="{% static 'clinic/css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'clinic/css/clinic.css' %}">
+    <link rel="stylesheet" href="{% static 'clinic/css/django.css' %}">
+    <script defer src="{% static 'clinic/js/navigation.js' %}"></script>
+    <script defer src="{% static 'clinic/js/clinic.js' %}"></script>
+    {% block page_assets %}{% endblock %}
+</head>
+<body class="clinic-{{ clinic_role }}" data-account="{{ request.user.pk|default_if_none:'' }}">
+<a class="clinic-skip" href="#main-content">Skip to main content</a>
+<header class="clinic-header" data-clinic-header>
+    <div class="container clinic-bar">
+        {% include "clinic/parts/brand.html" %}
+        <button type="button" class="clinic-menu-toggle" aria-expanded="false" aria-controls="clinic-navigation" data-menu-toggle hidden aria-label="Open navigation">{% icon "menu" %}</button>
+        <nav class="clinic-navigation" id="clinic-navigation" aria-label="Main navigation">
+            <div class="drawer-heading"><strong>Menu</strong><button type="button" data-close-drawer aria-label="Close navigation">{% icon "close" %}</button></div>
+            <details class="nav-disclosure" data-doctor-menu>
+                <summary>Find doctors {% icon "down" %}</summary>
+                <div class="doctor-menu">
+                    <section>
+                        <h2>Specialties</h2>
+                        <div class="specialty-links">
+                            {% for specialty in nav_specialties %}
+                            <a href="{% url 'home' %}?specialty={{ specialty.pk }}#doctor-directory"><span class="specialty-symbol">{% icon specialty.name %}</span>{{ specialty }}</a>
+                            {% endfor %}
+                        </div>
+                        <a class="directory-link" href="{% url 'home' %}#doctor-directory">All doctors {% icon "arrow" %}</a>
+                    </section>
+                    <section><h2>Meet our doctors</h2>
+                        {% for doctor in nav_doctors %}
+                        <a class="doctor-preview" href="{% url 'doctor_detail' doctor.pk %}">{% include "clinic/parts/portrait.html" with avatar_class="doctor-avatar--nav" %}<span><strong>{{ doctor.user }}</strong><small>{{ doctor.specialty }}</small></span></a>
+                        {% empty %}<p>Doctor profiles will appear here.</p>{% endfor %}
+                    </section>
+                    <section class="menu-services">
+                        <h2>Patient services</h2>
+                        <div><a href="{% url 'home' %}?video=1#doctor-directory">{% icon "video" %} Video consultations</a></div>
+                        <div><a href="{% url 'questions' %}">{% icon "message" %} Ask a doctor</a></div>
+                    </section>
+                </div>
+            </details>
+            {% if user.is_authenticated %}
+            <a class="clinic-nav-link" href="{% url workspace_name %}" {% if request.resolver_match.url_name == workspace_name %}aria-current="page"{% endif %}>{% if clinic_role == "patient" %}My appointments{% else %}My workspace{% endif %}</a>
+            {% else %}
+            <a class="clinic-nav-link" href="{% url 'home' %}#visiting">Your visit</a>
+            {% endif %}
+            <a class="clinic-nav-link" href="{% url 'questions' %}" {% if request.resolver_match.url_name == 'questions' %}aria-current="page"{% endif %}>Ask a doctor</a>
+            <a class="clinic-nav-link nav-search" href="{% url 'home' %}#search-input">{% icon "search" %} Search</a>
+            {% if user.is_authenticated %}
+            <details class="nav-disclosure nav-account">
+                <summary>{% icon "user" %} Account {% icon "down" %}</summary>
+                <div class="account-panel">
+                    <strong>{{ user.full_name }}</strong>
+                    <a href="{% url 'profile' %}" {% if request.resolver_match.url_name == 'profile' %}aria-current="page"{% endif %}>My profile</a>
+                    {% for href, label in portal_links %}<a href="{{ href }}" {% if request.path == href %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+                    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form>
+                </div>
+            </details>
+            {% else %}
+            <a class="clinic-nav-link" href="{% url 'login' %}" {% if request.resolver_match.url_name == 'login' %}aria-current="page"{% endif %}>Sign in</a>
+            {% endif %}
+        </nav>
+        {% if clinic_role == "doctor" %}
+        <a class="btn hospital-book" href="{% url 'my_schedule' %}">{% icon "calendar" %} Booking hours</a>
+        {% elif clinic_role == "admin" or clinic_role == "receptionist" %}
+        <a class="btn hospital-book" href="{% url 'reception' %}">{% icon "calendar" %} Front desk</a>
+        {% else %}
+        <a class="btn hospital-book" href="{% url 'home' %}#doctor-directory">{% icon "calendar" %} <span class="book-label-wide">Book appointment</span><span class="book-label-small">Book a visit</span></a>
+        {% endif %}
+        <button class="drawer-scrim" data-close-drawer type="button" tabindex="-1" aria-label="Close navigation" hidden></button>
+    </div>
+</header>
+<main class="main-content" id="main-content" tabindex="-1">
+    <div class="container">
+        {% for message in messages %}<div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
+        {% block content %}{% endblock %}
+    </div>
+</main>
+<footer class="clinic-footer" id="clinic-contact">
+    <div class="container">
+        <div class="footer-mast">
+            <div>{% include "clinic/parts/brand.html" %}<p>Specialist appointments and follow-up care at one clinic.</p></div>
+            <a class="footer-directory" href="{% url 'home' %}#doctor-directory">Find your doctor {% icon "arrow" %}</a>
+        </div>
+        <div class="hospital-footer-grid">
+            <section class="hospital-contact">
+                <h2>Visit our clinic</h2><p class="sample-contact">Sample contact details and hours</p>
+                <address>
+                    <div>{% icon "pin" %}<span>24 Example Lane, Medical Block<br>Sample Town, Pakistan</span></div>
+                    <div>{% icon "phone" %}<span>+92 (000) 000 0000</span></div>
+                    <div>{% icon "mail" %}<span>reception@carepulse.example</span></div>
+                    <div>{% icon "clock" %}<span>Mon–Sat · 9:00 am–6:00 pm</span></div>
+                </address>
+            </section>
+            <details class="footer-group" open><summary>Quick links {% icon "down" %}</summary><ul>
+                <li><a href="{% url 'home' %}">Home</a></li>
+                {% for href, label in portal_links %}<li><a href="{{ href }}">{{ label }}</a></li>{% endfor %}
+                <li><a href="{% url 'home' %}#doctor-directory">Doctor directory</a></li>
+            </ul></details>
+            <details class="footer-group" open><summary>Specialties {% icon "down" %}</summary><ul>
+                {% for specialty in nav_specialties|slice:":4" %}
+                <li><a href="{% url 'home' %}?specialty={{ specialty.pk }}#doctor-directory">{{ specialty }}</a></li>
+                {% endfor %}
+            </ul></details>
+            <details class="footer-group" open><summary>Patient resources {% icon "down" %}</summary><ul>
+                <li><a href="{% url 'home' %}#visiting">Arrival and check-in</a></li>
+                <li><a href="{% url 'questions' %}">Questions and answers</a></li>
+                <li><a href="{% url 'reviews' %}">Patient reviews</a></li>
+                {% if not user.is_authenticated %}<li><a href="{% url 'signup' %}">Create an account</a></li>{% endif %}
+            </ul></details>
+            <details class="footer-group" open><summary>Legal {% icon "down" %}</summary><p>CarePulse uses a session cookie to keep you signed in and verify form submissions.</p></details>
+        </div>
+        <div class="clinic-footer-base"><span>&copy; {% now "Y" %} CarePulse Clinic</span><a class="back-to-top" href="#main-content">Back to top ↑</a></div>
+    </div>
+</footer>
+</body>
+</html>

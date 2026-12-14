@@ -1,0 +1,5 @@
+<form method="post" action="{% url 'collect_fee' visit.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="amount" value="{{ visit.booked_fee|stringformat:'.2f' }}">
+    <button class="btn btn-outline btn-sm" data-confirm="Record this clinic fee as paid?">Record payment</button>
+</form>

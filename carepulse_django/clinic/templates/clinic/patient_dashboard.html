@@ -1,0 +1,65 @@
+{% extends "clinic/base.html" %}{% load clinic_ui %}
+{% block title %}My appointments | CarePulse Clinic{% endblock %}
+{% block content %}
+{% include "clinic/parts/portal.html" %}
+<header class="dashboard-header"><div><h1>My appointments</h1><p>Open a slip to see your token, consultation details, or live wait.</p></div><a class="btn btn-primary" href="{% url 'home' %}#doctor-directory">Book a visit</a></header>
+<div class="button-row dashboard-tabs">
+    <a class="btn {% if not archived %}btn-primary{% else %}btn-outline{% endif %}" href="{% url 'patient_dashboard' %}" {% if not archived %}aria-current="page"{% endif %}>Appointments</a>
+    <a class="btn {% if archived %}btn-primary{% else %}btn-outline{% endif %}" href="?view=archive" {% if archived %}aria-current="page"{% endif %}>Archived</a>
+</div>
+{% if not archived %}
+<form method="get" class="filter-row dashboard-tabs">
+    <label>Appointment status <select name="status"><option value="">All statuses</option>
+        {% for value, label in statuses %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></label>
+    <button class="btn btn-outline">Filter</button>
+</form>
+{% endif %}
+<div data-refresh-region="patient-visits">
+{% if payments and not archived %}
+<section class="card card-body compact-panel payment-history-panel" aria-labelledby="patient-payments-title">
+    <header class="clinic-section-heading">
+        <span class="clinic-section-icon">{% icon "check" %}</span>
+        <div><h2 id="patient-payments-title">Payments</h2></div>
+    </header>
+    <ul class="clinic-action-list">
+        {% for attempt in payments %}
+        <li>
+            <a class="clinic-action-row payment-history-row" href="{% url 'payment_status' attempt.reference %}">
+                <span class="clinic-action-copy">
+                    <strong>{% if attempt.appointment %}{{ attempt.appointment.doctor.user }}{% elif attempt.doctor %}{{ attempt.doctor.user }}{% else %}CarePulse Clinic{% endif %}</strong>
+                    <small>{{ attempt.appointment.appointment_date|default:attempt.visit_date|date:"D, j M Y" }} · {{ attempt.appointment.appointment_time|default:attempt.visit_time|time:"g:i A" }} · {{ attempt.get_visit_type_display }}</small>
+                </span>
+                <span class="payment-history-amount">PKR {{ attempt.amount|floatformat:"2g" }}</span>
+                <span class="status-pill payment-{% if attempt.state == 'open' %}clinic_due{% else %}{{ attempt.state }}{% endif %}">{{ attempt.get_state_display }}</span>
+                <span class="clinic-action-label">View payment {% icon "arrow" %}</span>
+            </a>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+<section class="card dashboard-table compact-panel" aria-labelledby="patient-visits-title">
+<header class="card-header"><h2 id="patient-visits-title">{% if archived %}Archived appointments{% else %}Appointment history{% endif %}</h2></header>
+<table class="table clinic-history-table">
+<thead><tr><th scope="col">Doctor</th><th scope="col">Visit</th><th scope="col">Status and payment</th><th scope="col">Actions</th></tr></thead>
+<tbody>{% for visit in visits %}<tr data-visit="{{ visit.pk }}">
+    <td data-label="Doctor"><strong>{{ visit.doctor.user }}</strong><br><small>{{ visit.doctor.specialty }}</small></td>
+    <td data-label="Visit">{{ visit.appointment_date|date:"D, j M Y" }}<br>{{ visit.appointment_time|time:"g:i A" }} · {{ visit.get_consultation_type_display }}</td>
+    <td data-label="Status">{% include "clinic/parts/appointment_status.html" %}{% include "clinic/parts/wait.html" with wait=visit.wait %}</td>
+    <td data-label="Actions"><div class="button-row">
+        <a class="btn btn-primary btn-sm" href="{% url 'appointment_slip' visit.pk %}">Open slip</a>
+        <form method="post" action="{% url 'appointment_history' visit.pk %}">{% csrf_token %}
+            {% if archived %}<button class="btn btn-outline btn-sm" name="action" value="restore">Restore</button>
+            {% else %}<button class="btn btn-outline btn-sm" name="action" value="archive">Archive</button>{% endif %}
+            {% if visit.status != "booked" %}
+            <button class="btn btn-outline btn-sm clinic-danger" name="action" value="delete" data-confirm="Remove this visit from your history?">Remove</button>
+            {% endif %}
+        </form>
+    </div></td>
+</tr>{% empty %}<tr><td colspan="4">No appointments in this view.</td></tr>{% endfor %}</tbody>
+</table>
+{% include "clinic/parts/pagination.html" %}
+</section>
+</div>
+{% endblock %}
